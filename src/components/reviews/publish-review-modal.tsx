@@ -33,7 +33,7 @@ import { usePensionReviews } from '@/hooks/use-pension-reviews';
 import { isApiSuccess } from '@/lib/api-response';
 import { useAuth } from '@/lib/auth-context';
 import { translateApiError } from '@/lib/error-translator';
-import { prepareImageForUpload, validateImageFile } from '@/lib/image-utils';
+import { validateImageFile } from '@/lib/image-utils';
 import type { PensionItem, PensionReview, StayDurationCategory } from '@/lib/types';
 import {
   type PublishReviewFormInput,
@@ -44,7 +44,7 @@ import {
   publishReviewReducer,
   type ReviewPhotoItem,
 } from '@/reducers/publish-review-reducer';
-import { uploadSingleImage } from '@/services/uploads.service';
+import { uploadsService } from '@/services/uploads.service';
 
 type PublishReviewModalProps = {
   isOpen: boolean;
@@ -79,6 +79,9 @@ export function PublishReviewModal({
   const { publishReview } = usePensionReviews(isOpen ? pension.id : null);
   const [state, dispatch] = useReducer(publishReviewReducer, initialPublishReviewState);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ completed: number; total: number } | null>(
+    null,
+  );
   const formContainerRef = useRef<HTMLDivElement>(null);
   const successBanner = state.successBanner;
   const errorMessage = state.errorMessage;
@@ -101,6 +104,7 @@ export function PublishReviewModal({
 
   useEffect(() => {
     if (!isOpen) {
+      setUploadProgress(null);
       dispatch({ type: 'RESET' });
       resetReviewValidation({
         overallRating: initialPublishReviewState.overallRating,
@@ -112,7 +116,7 @@ export function PublishReviewModal({
 
   if (!isOpen) return null;
 
-  const handlePhotoSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
 
@@ -129,21 +133,10 @@ export function PublishReviewModal({
         });
         continue;
       }
-      try {
-        const prepared = await prepareImageForUpload(file);
-        newEntries.push({
-          file: prepared,
-          previewUrl: URL.createObjectURL(prepared),
-        });
-      } catch (err) {
-        dispatch({
-          type: 'SET_ERROR',
-          error:
-            err instanceof Error
-              ? err.message
-              : 'No se pudo procesar la imagen seleccionada. Por favor, intenta con otra.',
-        });
-      }
+      newEntries.push({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
     }
 
     if (newEntries.length > 0) {
@@ -170,14 +163,20 @@ export function PublishReviewModal({
     dispatch({ type: 'SET_ERROR', error: null });
 
     try {
-      const uploadedUrls: string[] = [];
-      for (const item of state.selectedFiles) {
-        const res = await uploadSingleImage(item.file);
-        if (isApiSuccess(res) && res.data.url) {
-          uploadedUrls.push(res.data.url);
+      let uploadedUrls: string[] = [];
+      if (state.selectedFiles.length > 0) {
+        const filesToUpload = state.selectedFiles.map((item) => item.file);
+        setUploadProgress({ completed: 0, total: filesToUpload.length });
+        const uploadRes = await uploadsService.uploadMultipleFiles(filesToUpload, {
+          onProgress: (completed, total) => setUploadProgress({ completed, total }),
+        });
+        setUploadProgress(null);
+
+        if (isApiSuccess(uploadRes) && uploadRes.data.urls) {
+          uploadedUrls = uploadRes.data.urls;
         } else {
-          const failMsg = !isApiSuccess(res)
-            ? res.message
+          const failMsg = !isApiSuccess(uploadRes)
+            ? uploadRes.message
             : 'No fue posible subir la imagen. Verifica tu conexión e intenta de nuevo.';
           dispatch({ type: 'SET_ERROR', error: failMsg });
           dispatch({ type: 'SET_SUBMITTING', isSubmitting: false });
@@ -278,6 +277,7 @@ export function PublishReviewModal({
         toast.error(friendly);
       }
     } finally {
+      setUploadProgress(null);
       dispatch({ type: 'SET_SUBMITTING', isSubmitting: false });
     }
   };
@@ -699,7 +699,10 @@ export function PublishReviewModal({
           >
             {state.isSubmitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Publicando reseña...
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {uploadProgress
+                  ? `Subiendo fotos (${uploadProgress.completed}/${uploadProgress.total})...`
+                  : 'Publicando reseña...'}
               </>
             ) : (
               <>

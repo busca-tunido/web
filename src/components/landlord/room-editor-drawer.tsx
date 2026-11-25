@@ -35,7 +35,7 @@ import { isApiSuccess } from '@/lib/api-response';
 import { isSubstantiveRoomDraft } from '@/lib/draft-validators';
 import { translateApiError } from '@/lib/error-translator';
 import { clampNumber } from '@/lib/format-utils';
-import { shouldBypassImageOptimization } from '@/lib/image-utils';
+import { shouldBypassImageOptimization, validateImageFile } from '@/lib/image-utils';
 import type { CreateRoomDto, UpdateRoomDto } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -66,6 +66,8 @@ type RoomFormState = {
   isAvailable: boolean;
   images: string[];
 };
+
+const MAX_ROOM_PHOTOS = 10;
 
 const ROOM_TYPE_OPTIONS: Array<{
   type: RoomType;
@@ -133,6 +135,9 @@ export function RoomEditorDrawer({
   const [newImagePreviews, setNewImagePreviews] = useState<string[]>([]);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<{ completed: number; total: number } | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const formElementRef = useRef<HTMLFormElement>(null);
 
@@ -278,6 +283,7 @@ export function RoomEditorDrawer({
       }
       setNewImageFiles([]);
       setNewImagePreviews([]);
+      setUploadProgress(null);
       setErrorMessage(null);
     }
   }, [isOpen, roomToEdit, resetValidation]);
@@ -286,11 +292,30 @@ export function RoomEditorDrawer({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const fileArray = Array.from(files);
-    const newPreviews = fileArray.map((file) => URL.createObjectURL(file));
+    const remainingSlots = Math.max(
+      0,
+      MAX_ROOM_PHOTOS - (form.images.length + newImageFiles.length),
+    );
+    const validFiles: File[] = [];
 
-    setNewImageFiles((prev) => [...prev, ...fileArray]);
-    setNewImagePreviews((prev) => [...prev, ...newPreviews]);
+    for (const file of Array.from(files)) {
+      const check = validateImageFile(file);
+      if (!check.valid) {
+        toast.error(check.error || 'Archivo de imagen no compatible.');
+        continue;
+      }
+      if (validFiles.length >= remainingSlots) {
+        toast.info(`Puedes subir hasta ${MAX_ROOM_PHOTOS} fotos por habitación.`);
+        break;
+      }
+      validFiles.push(file);
+    }
+
+    if (validFiles.length > 0) {
+      const newPreviews = validFiles.map((file) => URL.createObjectURL(file));
+      setNewImageFiles((prev) => [...prev, ...validFiles]);
+      setNewImagePreviews((prev) => [...prev, ...newPreviews]);
+    }
 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -341,7 +366,12 @@ export function RoomEditorDrawer({
       let uploadedUrls: string[] = [];
 
       if (newImageFiles.length > 0) {
-        const uploadRes = await uploadsService.uploadMultipleFiles(newImageFiles);
+        setUploadProgress({ completed: 0, total: newImageFiles.length });
+        const uploadRes = await uploadsService.uploadMultipleFiles(newImageFiles, {
+          onProgress: (completed, total) => setUploadProgress({ completed, total }),
+        });
+        setUploadProgress(null);
+
         if (isApiSuccess(uploadRes) && uploadRes.data?.urls) {
           uploadedUrls = uploadRes.data.urls;
         } else if (!isApiSuccess(uploadRes)) {
@@ -427,6 +457,7 @@ export function RoomEditorDrawer({
       setErrorMessage(friendly);
       toast.error(friendly);
     } finally {
+      setUploadProgress(null);
       setIsSubmitting(false);
     }
   };
@@ -861,7 +892,10 @@ export function RoomEditorDrawer({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Guardando...
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {uploadProgress
+                    ? `Subiendo fotos (${uploadProgress.completed}/${uploadProgress.total})...`
+                    : 'Guardando...'}
                 </>
               ) : (
                 <>

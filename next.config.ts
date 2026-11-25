@@ -1,6 +1,22 @@
 import type { NextConfig } from 'next';
 import { env } from './src/env';
 
+function getCustomStorageRemotePattern(): { protocol: 'https' | 'http'; hostname: string } | null {
+  if (!env.NEXT_PUBLIC_STORAGE_BASE_URL) return null;
+  try {
+    const parsed = new URL(env.NEXT_PUBLIC_STORAGE_BASE_URL);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    return {
+      protocol: parsed.protocol === 'http:' ? 'http' : 'https',
+      hostname: parsed.hostname,
+    };
+  } catch {
+    return null;
+  }
+}
+
+const customStoragePattern = getCustomStorageRemotePattern();
+
 const nextConfig: NextConfig = {
   compiler: {
     removeConsole: env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
@@ -11,6 +27,19 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '*.r2.dev',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.r2.cloudflarestorage.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.backblazeb2.com',
+      },
+      ...(customStoragePattern ? [customStoragePattern] : []),
       {
         protocol: 'https',
         hostname: '*.storage.c-2.us-east-2.aws.neon.tech',

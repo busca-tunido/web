@@ -4735,6 +4735,172 @@
         "tags": ["Moderation"]
       }
     },
+    "/uploads/presign": {
+      "post": {
+        "operationId": "UploadsController_presignUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presigned PUT targets generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "number",
+                      "example": 200
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "example": "2026-11-02T01:00:00.000Z"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresignUploadResponseDto"
+                    }
+                  },
+                  "required": ["success", "statusCode", "timestamp", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida o error de validación de datos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autorizado / credenciales ausentes o incorrectas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate short-lived presigned PUT URLs for direct WebP upload (primary + thumbnail)",
+        "tags": ["Uploads"]
+      }
+    },
+    "/uploads/verify": {
+      "post": {
+        "operationId": "UploadsController_verifyUpload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyUploadRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Uploaded WebP primary and thumbnail images verified successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "number",
+                      "example": 200
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "example": "2026-11-02T01:00:00.000Z"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UploadImageResponseDto"
+                    }
+                  },
+                  "required": ["success", "statusCode", "timestamp", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida o error de validación de datos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autorizado / credenciales ausentes o incorrectas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify uploaded WebP magic bytes (RIFF/WEBP) in object storage after direct PUT",
+        "tags": ["Uploads"]
+      }
+    },
     "/uploads/images": {
       "post": {
         "operationId": "UploadsController_uploadImage",
@@ -4806,6 +4972,16 @@
               }
             }
           },
+          "429": {
+            "description": "Demasiadas solicitudes / límite de tasa excedido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error interno del servidor",
             "content": {
@@ -4822,7 +4998,7 @@
             "bearer": []
           }
         ],
-        "summary": "Upload and process image to WebP with responsive variants",
+        "summary": "Fallback multipart upload that converts images to WebP with thumbnail on server",
         "tags": ["Uploads"]
       }
     }
@@ -6218,8 +6394,9 @@
             "maxLength": 120
           },
           "images": {
-            "example": ["https://storage.buscatunido.cl/pensions/photo-1.webp"],
-            "description": "URLs de fotos de la pensión",
+            "maxItems": 12,
+            "example": ["https://media.buscatunido.cl/v1/production/pensions/photo-1.webp"],
+            "description": "URLs de fotos de la pensión (máximo 12)",
             "type": "array",
             "items": {
               "type": "string"
@@ -6382,8 +6559,9 @@
             "maxLength": 120
           },
           "images": {
-            "example": ["https://storage.buscatunido.cl/pensions/photo-1.webp"],
-            "description": "URLs de fotos de la pensión",
+            "maxItems": 12,
+            "example": ["https://media.buscatunido.cl/v1/production/pensions/photo-1.webp"],
+            "description": "URLs de fotos de la pensión (máximo 12)",
             "type": "array",
             "items": {
               "type": "string"
@@ -6589,7 +6767,7 @@
             "example": true
           },
           "images": {
-            "example": ["https://example.com/room1.jpg"],
+            "example": ["https://example.com/room1.webp"],
             "maxItems": 5,
             "type": "array",
             "items": {
@@ -6675,7 +6853,7 @@
             "example": true
           },
           "images": {
-            "example": ["https://example.com/room1.jpg"],
+            "example": ["https://example.com/room1.webp"],
             "maxItems": 5,
             "type": "array",
             "items": {
@@ -7196,7 +7374,7 @@
             "maxLength": 1000
           },
           "images": {
-            "example": ["https://example.com/review1.jpg"],
+            "example": ["https://example.com/review1.webp"],
             "maxItems": 3,
             "type": "array",
             "items": {
@@ -7253,7 +7431,7 @@
             "maxLength": 1000
           },
           "images": {
-            "example": ["https://example.com/review1.jpg"],
+            "example": ["https://example.com/review1.webp"],
             "maxItems": 3,
             "type": "array",
             "items": {
@@ -7821,6 +7999,92 @@
           }
         }
       },
+      "PresignedTargetDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "v1/production/pensions/550e8400-e29b-41d4-a716-446655440000.webp"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "example": "https://account.r2.cloudflarestorage.com/uploads/v1/..."
+          },
+          "publicUrl": {
+            "type": "string",
+            "example": "https://media.buscatunido.cl/v1/production/pensions/550e8400-e29b-41d4-a716-446655440000.webp"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Content-Type": "image/webp",
+              "Cache-Control": "public, max-age=31536000, immutable"
+            }
+          }
+        },
+        "required": ["key", "uploadUrl", "publicUrl", "headers"]
+      },
+      "PresignUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "primary": {
+            "$ref": "#/components/schemas/PresignedTargetDto"
+          },
+          "thumbnail": {
+            "$ref": "#/components/schemas/PresignedTargetDto"
+          },
+          "expiresInSeconds": {
+            "type": "number",
+            "example": 120
+          }
+        },
+        "required": ["fileId", "primary", "thumbnail", "expiresInSeconds"]
+      },
+      "PresignUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": ["image/webp"],
+            "example": "image/webp",
+            "description": "MIME type strict requirement for direct browser-to-storage presigned uploads"
+          },
+          "primarySizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2097152,
+            "example": 185420,
+            "description": "Exact byte size of the compressed primary WebP image (max 2 MB)"
+          },
+          "thumbnailSizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 307200,
+            "example": 28400,
+            "description": "Exact byte size of the compressed thumbnail WebP image (max 300 KB)"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8000,
+            "example": 1600
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8000,
+            "example": 1067
+          }
+        },
+        "required": ["contentType", "primarySizeBytes", "thumbnailSizeBytes"]
+      },
       "UploadImageResponseDto": {
         "type": "object",
         "properties": {
@@ -7850,6 +8114,36 @@
           }
         },
         "required": ["url", "thumbnailUrl", "width", "height", "format", "size"]
+      },
+      "VerifyUploadRequestDto": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "description": "UUID returned by POST /uploads/presign to verify both primary and thumbnail objects"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8000,
+            "example": 1600
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8000,
+            "example": 1067
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2097152,
+            "example": 185420
+          }
+        },
+        "required": ["fileId"]
       }
     }
   }

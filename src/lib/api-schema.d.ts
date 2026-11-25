@@ -615,6 +615,40 @@ export interface paths {
     readonly patch: operations['ModerationController_updatePensionStatus'];
     readonly trace?: never;
   };
+  readonly '/uploads/presign': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Generate short-lived presigned PUT URLs for direct WebP upload (primary + thumbnail) */
+    readonly post: operations['UploadsController_presignUpload'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/uploads/verify': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Verify uploaded WebP magic bytes (RIFF/WEBP) in object storage after direct PUT */
+    readonly post: operations['UploadsController_verifyUpload'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/uploads/images': {
     readonly parameters: {
       readonly query?: never;
@@ -624,7 +658,7 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Upload and process image to WebP with responsive variants */
+    /** Fallback multipart upload that converts images to WebP with thumbnail on server */
     readonly post: operations['UploadsController_uploadImage'];
     readonly delete?: never;
     readonly options?: never;
@@ -1254,9 +1288,9 @@ export interface components {
       /** @example contacto@residencia.cl */
       readonly contactEmail?: string;
       /**
-       * @description URLs de fotos de la pensión
+       * @description URLs de fotos de la pensión (máximo 12)
        * @example [
-       *       "https://storage.buscatunido.cl/pensions/photo-1.webp"
+       *       "https://media.buscatunido.cl/v1/production/pensions/photo-1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1348,9 +1382,9 @@ export interface components {
       /** @example contacto@residencia.cl */
       readonly contactEmail?: string;
       /**
-       * @description URLs de fotos de la pensión
+       * @description URLs de fotos de la pensión (máximo 12)
        * @example [
-       *       "https://storage.buscatunido.cl/pensions/photo-1.webp"
+       *       "https://media.buscatunido.cl/v1/production/pensions/photo-1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1451,7 +1485,7 @@ export interface components {
       readonly isActive?: boolean;
       /**
        * @example [
-       *       "https://example.com/room1.jpg"
+       *       "https://example.com/room1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1495,7 +1529,7 @@ export interface components {
       readonly isActive?: boolean;
       /**
        * @example [
-       *       "https://example.com/room1.jpg"
+       *       "https://example.com/room1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1707,7 +1741,7 @@ export interface components {
       readonly comment: string;
       /**
        * @example [
-       *       "https://example.com/review1.jpg"
+       *       "https://example.com/review1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1728,7 +1762,7 @@ export interface components {
       readonly comment?: string;
       /**
        * @example [
-       *       "https://example.com/review1.jpg"
+       *       "https://example.com/review1.webp"
        *     ]
        */
       readonly images?: readonly string[];
@@ -1987,6 +2021,53 @@ export interface components {
       /** @example Publicación suspendida por reporte fundado de fraude. */
       readonly reason?: string;
     };
+    readonly PresignedTargetDto: {
+      /** @example v1/production/pensions/550e8400-e29b-41d4-a716-446655440000.webp */
+      readonly key: string;
+      /** @example https://account.r2.cloudflarestorage.com/uploads/v1/... */
+      readonly uploadUrl: string;
+      /** @example https://media.buscatunido.cl/v1/production/pensions/550e8400-e29b-41d4-a716-446655440000.webp */
+      readonly publicUrl: string;
+      /**
+       * @example {
+       *       "Content-Type": "image/webp",
+       *       "Cache-Control": "public, max-age=31536000, immutable"
+       *     }
+       */
+      readonly headers: {
+        readonly [key: string]: string;
+      };
+    };
+    readonly PresignUploadResponseDto: {
+      /** @example 550e8400-e29b-41d4-a716-446655440000 */
+      readonly fileId: string;
+      readonly primary: components['schemas']['PresignedTargetDto'];
+      readonly thumbnail: components['schemas']['PresignedTargetDto'];
+      /** @example 120 */
+      readonly expiresInSeconds: number;
+    };
+    readonly PresignUploadRequestDto: {
+      /**
+       * @description MIME type strict requirement for direct browser-to-storage presigned uploads
+       * @example image/webp
+       * @enum {string}
+       */
+      readonly contentType: 'image/webp';
+      /**
+       * @description Exact byte size of the compressed primary WebP image (max 2 MB)
+       * @example 185420
+       */
+      readonly primarySizeBytes: number;
+      /**
+       * @description Exact byte size of the compressed thumbnail WebP image (max 300 KB)
+       * @example 28400
+       */
+      readonly thumbnailSizeBytes: number;
+      /** @example 1600 */
+      readonly width?: number;
+      /** @example 1067 */
+      readonly height?: number;
+    };
     readonly UploadImageResponseDto: {
       /** @example /uploads/abcd-1234.webp */
       readonly url: string;
@@ -2000,6 +2081,20 @@ export interface components {
       readonly format: string;
       /** @example 124500 */
       readonly size: number;
+    };
+    readonly VerifyUploadRequestDto: {
+      /**
+       * Format: uuid
+       * @description UUID returned by POST /uploads/presign to verify both primary and thumbnail objects
+       * @example 550e8400-e29b-41d4-a716-446655440000
+       */
+      readonly fileId: string;
+      /** @example 1600 */
+      readonly width?: number;
+      /** @example 1067 */
+      readonly height?: number;
+      /** @example 185420 */
+      readonly size?: number;
     };
   };
   responses: never;
@@ -4975,6 +5070,124 @@ export interface operations {
       };
     };
   };
+  readonly UploadsController_presignUpload: {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['PresignUploadRequestDto'];
+      };
+    };
+    readonly responses: {
+      /** @description Presigned PUT targets generated successfully */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': {
+            /** @example true */
+            readonly success: boolean;
+            /** @example 200 */
+            readonly statusCode: number;
+            /** @example 2026-11-02T01:00:00.000Z */
+            readonly timestamp: string;
+            readonly data: components['schemas']['PresignUploadResponseDto'];
+          };
+        };
+      };
+      /** @description Solicitud inválida o error de validación de datos */
+      readonly 400: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description No autorizado / credenciales ausentes o incorrectas */
+      readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Error interno del servidor */
+      readonly 500: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+    };
+  };
+  readonly UploadsController_verifyUpload: {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['VerifyUploadRequestDto'];
+      };
+    };
+    readonly responses: {
+      /** @description Uploaded WebP primary and thumbnail images verified successfully */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': {
+            /** @example true */
+            readonly success: boolean;
+            /** @example 200 */
+            readonly statusCode: number;
+            /** @example 2026-11-02T01:00:00.000Z */
+            readonly timestamp: string;
+            readonly data: components['schemas']['UploadImageResponseDto'];
+          };
+        };
+      };
+      /** @description Solicitud inválida o error de validación de datos */
+      readonly 400: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description No autorizado / credenciales ausentes o incorrectas */
+      readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Error interno del servidor */
+      readonly 500: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+    };
+  };
   readonly UploadsController_uploadImage: {
     readonly parameters: {
       readonly query?: never;
@@ -5022,6 +5235,15 @@ export interface operations {
       };
       /** @description No autorizado / credenciales ausentes o incorrectas */
       readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Demasiadas solicitudes / límite de tasa excedido */
+      readonly 429: {
         headers: {
           readonly [name: string]: unknown;
         };

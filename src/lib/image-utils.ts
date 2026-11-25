@@ -2,6 +2,17 @@ const MAX_RAW_FILE_SIZE = 25 * 1024 * 1024;
 const MAX_UPLOAD_FILE_SIZE = 8 * 1024 * 1024;
 const MAX_DIMENSION = 1920;
 
+/**
+ * Direct object-storage / CDN hosts that already serve pre-compressed WebP variants
+ * (primary 1600px + thumb 400px with immutable Cache-Control). Bypassing `/_next/image`
+ * prevents burning Vercel's Image Optimization quota on images already optimized at upload time.
+ */
+const DIRECT_CDN_BYPASS_PATTERNS = [
+  /\.r2\.dev$/i,
+  /\.r2\.cloudflarestorage\.com$/i,
+  /\.backblazeb2\.com$/i,
+];
+
 const OPTIMIZABLE_HOST_PATTERNS = [
   /\.neon\.tech$/i,
   /^buscatunido\.vercel\.app$/i,
@@ -9,6 +20,16 @@ const OPTIMIZABLE_HOST_PATTERNS = [
   /\.vercel\.app$/i,
   /\.onrender\.com$/i,
 ];
+
+function getConfiguredStorageHostname(): string | null {
+  const raw = typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_STORAGE_BASE_URL : undefined;
+  if (!raw) return null;
+  try {
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
 
 export function shouldBypassImageOptimization(src?: string | null): boolean {
   if (!src) return true;
@@ -19,7 +40,15 @@ export function shouldBypassImageOptimization(src?: string | null): boolean {
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return true;
     }
-    return !OPTIMIZABLE_HOST_PATTERNS.some((pattern) => pattern.test(parsed.hostname));
+    const hostname = parsed.hostname.toLowerCase();
+    const configuredStorageHost = getConfiguredStorageHostname();
+    if (configuredStorageHost && hostname === configuredStorageHost) {
+      return true;
+    }
+    if (DIRECT_CDN_BYPASS_PATTERNS.some((pattern) => pattern.test(hostname))) {
+      return true;
+    }
+    return !OPTIMIZABLE_HOST_PATTERNS.some((pattern) => pattern.test(hostname));
   } catch {
     return true;
   }
@@ -32,6 +61,7 @@ const ALLOWED_TYPES = new Set([
   'image/webp',
   'image/avif',
   'image/heic',
+  'image/heif',
   'image/gif',
 ]);
 
@@ -44,7 +74,7 @@ export function validateImageFile(file: File): { valid: boolean; error?: string 
   if (fileType && !ALLOWED_TYPES.has(fileType)) {
     return {
       valid: false,
-      error: 'Formato no compatible. Solo se permiten imágenes JPEG, PNG, WebP, AVIF o GIF.',
+      error: 'Formato no compatible. Solo se permiten imágenes JPEG, PNG, WebP, AVIF, HEIC o GIF.',
     };
   }
 
@@ -59,6 +89,10 @@ export function validateImageFile(file: File): { valid: boolean; error?: string 
   return { valid: true };
 }
 
+/**
+ * @deprecated Client-side WebP compression is now handled off the main thread by
+ * `processImageLocally` inside `uploads.service.ts`. Kept for backwards compatibility.
+ */
 export async function prepareImageForUpload(file: File): Promise<File> {
   const validation = validateImageFile(file);
   if (!validation.valid) {

@@ -211,7 +211,10 @@ describe('PensionEditorDrawer - Map Coordinates & City Fallback', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(uploadsService.uploadMultipleFiles).toHaveBeenCalledWith([dummyFile]);
+      expect(uploadsService.uploadMultipleFiles).toHaveBeenCalledWith(
+        [dummyFile],
+        expect.objectContaining({ onProgress: expect.any(Function) }),
+      );
       expect(mockCreate).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Mi Pensión Universitaria',
