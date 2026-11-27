@@ -14,6 +14,10 @@ export type UniversitiesFilterQuery = NonNullable<
   paths['/universities']['get']['parameters']['query']
 >;
 
+export type CampusAreasFilterQuery = NonNullable<
+  paths['/universities/campuses']['get']['parameters']['query']
+>;
+
 export function mapUniversityDto(raw: UniversityDto): UniversityDto {
   const name = String(raw.name ?? '');
   const acronym = String(raw.acronym ?? raw.shortName ?? '');
@@ -45,9 +49,9 @@ export async function fetchUniversities(
   return createSuccess(items, res.statusCode);
 }
 
-export async function fetchCampusAreas(params?: {
-  city?: string;
-}): Promise<ApiResponse<CampusAreaDto[]>> {
+export async function fetchCampusAreas(
+  params?: CampusAreasFilterQuery,
+): Promise<ApiResponse<CampusAreaDto[]>> {
   const result = await apiFetch.GET('/universities/campuses', {
     params: {
       query: params,

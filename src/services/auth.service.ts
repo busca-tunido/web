@@ -1,12 +1,17 @@
 import { apiFetch, wrapApiResponse } from '@/lib/api-fetch';
 import { type ApiResponse, createError, createSuccess } from '@/lib/api-response';
-import type { CheckEmailResponseDto, LoginDto, RegisterDto, UserProfileDto } from '@/lib/types';
+import type {
+  AuthResponseDto,
+  CheckEmailResponseDto,
+  LoginDto,
+  RegisterDto,
+  UserProfileDto,
+} from '@/lib/types';
 
-export type AuthSessionDto = {
-  token: string;
-  accessToken?: string;
-  user: UserProfileDto;
-};
+export type AuthSessionDto = Partial<Pick<AuthResponseDto, 'accessToken'>> &
+  Pick<AuthResponseDto, 'user'> & {
+    token: string;
+  };
 
 export async function registerUser(payload: RegisterDto): Promise<ApiResponse<AuthSessionDto>> {
   try {

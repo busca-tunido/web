@@ -53,6 +53,9 @@ export type ReportReason = components['schemas']['ReportReason'];
 export type ReportStatus = components['schemas']['ReportStatus'];
 export type CreateReportDto = components['schemas']['CreateReportDto'];
 export type UpdateReportDto = components['schemas']['UpdateReportDto'];
+export type DeleteReportResponse = components['schemas']['DeleteReportResponseDto'];
+export type DatabaseStatuses = components['schemas']['DatabaseStatusesDto'];
+export type HealthCheckResponse = components['schemas']['HealthCheckResponseDto'];
 
 export type PaginationMetaDto = components['schemas']['PaginationMetaDto'];
 export type NearbyCityCountDto = components['schemas']['NearbyCityCountDto'];

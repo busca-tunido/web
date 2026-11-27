@@ -3671,6 +3671,87 @@
         ],
         "summary": "Update report resolution status (Admin or Moderator only)",
         "tags": ["Reports"]
+      },
+      "delete": {
+        "operationId": "ReportsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID del reporte",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "statusCode": {
+                      "type": "number",
+                      "example": 200
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "example": "2026-11-02T01:00:00.000Z"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeleteReportResponseDto"
+                    }
+                  },
+                  "required": ["success", "statusCode", "timestamp", "data"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autorizado / credenciales ausentes o incorrectas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso prohibido / permisos insuficientes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a report (Admin or Moderator only)",
+        "tags": ["Reports"]
       }
     },
     "/favorites/ids": {
@@ -5005,7 +5086,7 @@
   },
   "info": {
     "title": "BuscaTuNido API",
-    "description": "Backend REST API for BuscaTuNido platform",
+    "description": "Backend REST API de BuscaTuNido con arquitectura híbrida PostgreSQL (SQL) + MongoDB Atlas (NoSQL), autenticación JWT/RBAC, rate-limiting y subidas directas WebP S3/R2.",
     "version": "1.0",
     "contact": {}
   },
@@ -5020,6 +5101,22 @@
       }
     },
     "schemas": {
+      "DatabaseStatusesDto": {
+        "type": "object",
+        "properties": {
+          "mongodb": {
+            "type": "string",
+            "enum": ["connected", "disconnected"],
+            "example": "connected"
+          },
+          "postgresql": {
+            "type": "string",
+            "enum": ["connected", "disconnected"],
+            "example": "connected"
+          }
+        },
+        "required": ["mongodb", "postgresql"]
+      },
       "HealthCheckResponseDto": {
         "type": "object",
         "properties": {
@@ -5034,6 +5131,9 @@
           "details": {
             "type": "string",
             "example": "OK"
+          },
+          "databases": {
+            "$ref": "#/components/schemas/DatabaseStatusesDto"
           }
         },
         "required": ["status", "database"]
@@ -7637,6 +7737,20 @@
             "example": "Se contactó al arrendador y se corrigió el precio publicado."
           }
         }
+      },
+      "DeleteReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "rep-123"
+          },
+          "deleted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": ["id", "deleted"]
       },
       "FavoriteIdsResponseDto": {
         "type": "object",

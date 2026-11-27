@@ -453,7 +453,8 @@ export interface paths {
     readonly get?: never;
     readonly put?: never;
     readonly post?: never;
-    readonly delete?: never;
+    /** Delete a report (Admin or Moderator only) */
+    readonly delete: operations['ReportsController_remove'];
     readonly options?: never;
     readonly head?: never;
     /** Update report resolution status (Admin or Moderator only) */
@@ -670,6 +671,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    readonly DatabaseStatusesDto: {
+      /**
+       * @example connected
+       * @enum {string}
+       */
+      readonly mongodb: 'connected' | 'disconnected';
+      /**
+       * @example connected
+       * @enum {string}
+       */
+      readonly postgresql: 'connected' | 'disconnected';
+    };
     readonly HealthCheckResponseDto: {
       /** @example ok */
       readonly status: string;
@@ -677,6 +690,7 @@ export interface components {
       readonly database: string;
       /** @example OK */
       readonly details?: string;
+      readonly databases?: components['schemas']['DatabaseStatusesDto'];
     };
     /** @enum {string} */
     readonly ApiErrorCode:
@@ -1852,6 +1866,12 @@ export interface components {
       readonly status?: components['schemas']['ReportStatus'];
       /** @example Se contactó al arrendador y se corrigió el precio publicado. */
       readonly resolutionNotes?: string;
+    };
+    readonly DeleteReportResponseDto: {
+      /** @example rep-123 */
+      readonly id: string;
+      /** @example true */
+      readonly deleted: boolean;
     };
     readonly FavoriteIdsResponseDto: {
       /**
@@ -4256,6 +4276,64 @@ export interface operations {
       };
       /** @description Error interno del servidor */
       readonly 500: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+    };
+  };
+  readonly ReportsController_remove: {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        /** @description ID del reporte */
+        readonly id: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Report deleted successfully */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': {
+            /** @example true */
+            readonly success: boolean;
+            /** @example 200 */
+            readonly statusCode: number;
+            /** @example 2026-11-02T01:00:00.000Z */
+            readonly timestamp: string;
+            readonly data: components['schemas']['DeleteReportResponseDto'];
+          };
+        };
+      };
+      /** @description No autorizado / credenciales ausentes o incorrectas */
+      readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Acceso prohibido / permisos insuficientes */
+      readonly 403: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Recurso no encontrado */
+      readonly 404: {
         headers: {
           readonly [name: string]: unknown;
         };

@@ -35,7 +35,10 @@ export async function addFavorite(pensionId: string): Promise<ApiResponse<{ succ
       path: { pensionId },
     },
   });
-  const res = wrapApiResponse<{ added?: boolean }>(result, 'Error al agregar favorito');
+  const res = wrapApiResponse<components['schemas']['FavoriteAddedResponseDto']>(
+    result,
+    'Error al agregar favorito',
+  );
   if (isApiSuccess(res)) {
     return createSuccess({ success: true }, res.statusCode);
   }
@@ -50,7 +53,10 @@ export async function removeFavorite(
       path: { pensionId },
     },
   });
-  const res = wrapApiResponse<{ removed?: boolean }>(result, 'Error al eliminar favorito');
+  const res = wrapApiResponse<components['schemas']['FavoriteRemovedResponseDto']>(
+    result,
+    'Error al eliminar favorito',
+  );
   if (isApiSuccess(res)) {
     return createSuccess({ success: true }, res.statusCode);
   }
