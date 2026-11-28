@@ -1,7 +1,12 @@
-const S3_BASE = (
-  process.env.NEXT_PUBLIC_STORAGE_BASE_URL ||
-  'https://br-gentle-butterfly-aevuizs0.storage.c-2.us-east-2.aws.neon.tech/uploads/v1/shared'
-).replace(/\/+$/, '');
+const resolveSharedStorageBase = (rawBaseUrl?: string): string => {
+  const clean = (rawBaseUrl || '').trim().replace(/\/+$/, '');
+  if (!clean) {
+    return '/v1/shared';
+  }
+  return clean.endsWith('/v1/shared') ? clean : `${clean}/v1/shared`;
+};
+
+const S3_BASE = resolveSharedStorageBase(process.env.NEXT_PUBLIC_STORAGE_BASE_URL);
 
 const CITY_IMAGE_MAP: Record<string, string> = {
   santiago: `${S3_BASE}/cities/santiago.webp`,
@@ -17,9 +22,9 @@ const CITY_IMAGE_MAP: Record<string, string> = {
   coquimbo: `${S3_BASE}/cities/norte-costa.webp`,
   'vina del mar': `${S3_BASE}/cities/norte-costa.webp`,
   'viña del mar': `${S3_BASE}/cities/norte-costa.webp`,
-  talca: `${S3_BASE}/cities/talca.webp`,
-  chillan: `${S3_BASE}/cities/chillan.webp`,
-  chillán: `${S3_BASE}/cities/chillan.webp`,
+  talca: `${S3_BASE}/cities/santiago.webp`,
+  chillan: `${S3_BASE}/cities/concepcion.webp`,
+  chillán: `${S3_BASE}/cities/concepcion.webp`,
   iquique: `${S3_BASE}/cities/norte-costa.webp`,
   arica: `${S3_BASE}/cities/norte-costa.webp`,
   'puerto montt': `${S3_BASE}/cities/valdivia.webp`,
