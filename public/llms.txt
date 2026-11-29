@@ -5,6 +5,8 @@
 ## Secciones Principales
 
 - [/](/): Página de inicio con buscador geográfico por universidad y acceso a la plataforma.
+- [/explore](/explore): Catálogo público de pensiones y residencias que puedes comparar sin cuenta.
+- [/map](/map): Mapa público de alojamientos cercanos a campus universitarios.
 - [/faq](/faq): Preguntas frecuentes sobre requisitos, autenticación universitaria, mapa interactivo y roles.
 - [/terms](/terms): Términos de servicio y normas de convivencia comunitaria.
 - [/privacy](/privacy): Política de privacidad y tratamiento de datos personales de estudiantes y arrendadores.
@@ -12,10 +14,10 @@
 
 ## Ciudades y Zonas Universitarias
 
-- [Santiago](/): Alojamientos universitarios en comunas centrales y campus de la Región Metropolitana.
-- [Valparaíso y Viña del Mar](/): Pensiones y residencias cercanas a campus costeros.
-- [Concepción](/): Residencias estudiantiles en el Gran Concepción y Barrio Universitario.
-- [Valdivia](/): Pensiones y arriendos en la Región de Los Ríos.
+- [Santiago](/cities/santiago): Alojamientos universitarios en comunas centrales y campus de la Región Metropolitana.
+- [Valparaíso](/cities/valparaiso) y [Viña del Mar](/cities/vina-del-mar): Pensiones y residencias cercanas a campus costeros.
+- [Concepción](/cities/concepcion): Residencias estudiantiles en el Gran Concepción y Barrio Universitario.
+- [Valdivia](/cities/valdivia): Pensiones y arriendos en la Región de Los Ríos.
 
 ## Tipos de Alojamiento Estudiantil
 
