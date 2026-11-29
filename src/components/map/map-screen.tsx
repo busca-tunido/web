@@ -527,9 +527,7 @@ export function MapScreen({
           cacheStore.set<CampusAreaDto[]>(cacheKey, res.data);
           setCampusAreas(res.data);
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
     }
     void loadCampuses();
     return () => {

@@ -197,8 +197,8 @@ function PensionCardComponent({
             startHeartAnimation();
             onToggleFavorite(pension.id);
           }}
-          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md hover:text-primary transition-colors shadow-sm border border-border/40 cursor-pointer origin-center"
-          aria-label="Guardar en favoritos"
+          className="flex size-12 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md hover:text-primary transition-colors shadow-sm border border-border/40 cursor-pointer origin-center md:size-11"
+          aria-label={isFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
         >
           <m.span
             animate={isFavorite ? { scale: [1, 1.25, 1] } : { scale: 1 }}

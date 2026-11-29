@@ -214,9 +214,7 @@ export function LandlordProvider({
           [selectedPension.id]: pending,
         }));
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, [selectedPension?.id]);
 
   const refreshAmenities = useCallback(async () => {
@@ -244,7 +242,6 @@ export function LandlordProvider({
         }
       }
     } catch {
-      // ignore
     } finally {
       setIsLoadingAmenities(false);
     }

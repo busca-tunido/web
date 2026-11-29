@@ -18,9 +18,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           if (this.hasPointerCapture(pointerId)) {
             origRelease.call(this, pointerId);
           }
-        } catch {
-          // Ignore invalid pointer ID during mobile touch emulation
-        }
+        } catch {}
       };
     }
   }, []);

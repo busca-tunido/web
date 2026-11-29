@@ -55,10 +55,7 @@ export function TopSearchBar({
             <input
               id="top-search-input"
               type="text"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded={Boolean(filters.query)}
-              aria-controls="top-search-filter-chips"
+              aria-label="Buscar pensión o universidad"
               maxLength={100}
               autoCapitalize="none"
               autoCorrect="off"
@@ -68,14 +65,14 @@ export function TopSearchBar({
               onBlur={stopSearchAnimation}
               onChange={(e) => onFilterChange({ ...filters, query: e.target.value })}
               placeholder="Buscar pensión o universidad..."
-              className="h-11 w-full rounded-full border border-sage/25 bg-card/90 pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground shadow-sm focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 transition-colors"
+              className="h-12 w-full rounded-full border border-sage/25 bg-card/90 pl-10 pr-12 text-sm text-foreground placeholder:text-muted-foreground shadow-sm focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 transition-colors"
             />
             {filters.query && (
               <button
                 type="button"
                 onClick={() => onFilterChange({ ...filters, query: '' })}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                className="absolute inset-y-0 right-0 flex size-12 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -86,7 +83,7 @@ export function TopSearchBar({
             id="open-filter-drawer-button"
             type="button"
             onClick={onOpenFilterDrawer}
-            className={`relative flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full border px-3 transition-colors ${
+            className={`relative flex h-12 min-w-12 shrink-0 items-center justify-center rounded-full border px-3 transition-colors ${
               activeFiltersCount > 0
                 ? 'border-sage/40 bg-sage/15 text-sage-foreground font-semibold'
                 : 'border-sage/25 bg-sage/8 text-sage-foreground hover:bg-sage/15'
@@ -114,7 +111,7 @@ export function TopSearchBar({
                   key={chip.id}
                   type="button"
                   onClick={() => onFilterChange(chip.toggle(filters))}
-                  className={`flex min-h-9 items-center justify-center rounded-full border px-3.5 text-xs whitespace-nowrap shrink-0 cursor-pointer select-none transition-colors ${
+                  className={`flex min-h-12 min-w-12 items-center justify-center rounded-full border px-3.5 text-xs whitespace-nowrap shrink-0 cursor-pointer select-none transition-colors ${
                     active
                       ? (chip.activeColorClass ??
                         'border-sage/40 bg-sage/15 text-sage-foreground font-semibold ring-1 ring-sage/30')
@@ -132,7 +129,7 @@ export function TopSearchBar({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="min-h-9 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer underline underline-offset-2 whitespace-nowrap"
+                className="min-h-12 min-w-12 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer underline underline-offset-2 whitespace-nowrap"
               >
                 Limpiar
               </button>
@@ -148,7 +145,7 @@ export function TopSearchBar({
           <div className="flex items-center gap-2">
             <Badge
               variant="secondary"
-              className="flex items-center gap-1.5 border border-primary/30 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium"
+              className="flex h-auto min-h-12 items-center gap-1.5 border border-primary/30 bg-primary/10 text-primary pl-3 pr-0 py-0 rounded-full text-xs font-medium"
             >
               <MapPin className="h-3 w-3" />
               <span>{selectedCityName}</span>
@@ -156,7 +153,7 @@ export function TopSearchBar({
                 <button
                   type="button"
                   onClick={onClearCity}
-                  className="ml-1 hover:opacity-75"
+                  className="flex size-12 items-center justify-center rounded-full hover:opacity-75"
                   aria-label="Quitar filtro de ciudad"
                 >
                   <X className="h-3 w-3" />

@@ -25,7 +25,9 @@ export function shouldBypassImageOptimization(src?: string | null): boolean {
     if (configuredStorageHost && hostname === configuredStorageHost) {
       return true;
     }
-    return parsed.protocol !== 'https:' || parsed.port !== '' || hostname !== 'buscatunido.vercel.app';
+    return (
+      parsed.protocol !== 'https:' || parsed.port !== '' || hostname !== 'buscatunido.vercel.app'
+    );
   } catch {
     return true;
   }

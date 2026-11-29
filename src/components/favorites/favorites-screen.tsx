@@ -257,7 +257,7 @@ function FavoritesGrid({
                 whileTap={{ scale: 0.8 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 onClick={() => toggleFavorite(pension.id)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md hover:text-primary transition-colors shadow-sm border border-border/40 cursor-pointer"
+                className="flex size-12 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur-md hover:text-primary transition-colors shadow-sm border border-border/40 cursor-pointer md:size-9"
                 aria-label="Quitar de favoritos"
                 title="Quitar de favoritos"
               >

@@ -323,7 +323,7 @@ export function PensionDetailContent({
                 ? 'hover:text-primary active:scale-90 cursor-pointer'
                 : 'cursor-default'
             }`}
-            aria-label="Guardar en favoritos"
+            aria-label={isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
           >
             <HeartIcon
               ref={detailHeartIconRef}
@@ -340,7 +340,7 @@ export function PensionDetailContent({
             <button
               type="button"
               onClick={() => paginate(-1)}
-              className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-20 h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 active:scale-95 transition shadow-sm cursor-pointer"
+              className="flex absolute left-3 top-1/2 -translate-y-1/2 z-20 size-12 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 active:scale-95 transition shadow-sm cursor-pointer"
               aria-label="Foto anterior"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -348,7 +348,7 @@ export function PensionDetailContent({
             <button
               type="button"
               onClick={() => paginate(1)}
-              className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-20 h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 active:scale-95 transition shadow-sm cursor-pointer"
+              className="flex absolute right-3 top-1/2 -translate-y-1/2 z-20 size-12 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 active:scale-95 transition shadow-sm cursor-pointer"
               aria-label="Siguiente foto"
             >
               <ChevronRight className="h-5 w-5" />
@@ -357,7 +357,7 @@ export function PensionDetailContent({
         )}
 
         <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between pointer-events-none">
-          <div className="flex gap-1.5 pointer-events-auto items-center py-1">
+          <div className="hidden md:flex gap-1.5 pointer-events-auto items-center py-1">
             {displayPhotos.map((photoUrl, i) => (
               <button
                 key={`photo-dot-${pension.id}-${i}-${photoUrl}`}
@@ -378,7 +378,7 @@ export function PensionDetailContent({
               </button>
             ))}
           </div>
-          <Badge className="bg-primary text-primary-foreground font-bold text-xs shadow pointer-events-auto">
+          <Badge className="ml-auto bg-primary text-primary-foreground font-bold text-xs shadow pointer-events-auto">
             ${(pension.baseMonthlyPrice ?? 0).toLocaleString('es-CL')} CLP/mes
           </Badge>
         </div>
@@ -399,7 +399,7 @@ export function PensionDetailContent({
           <button
             type="button"
             onClick={() => setIsReviewsModalOpen(true)}
-            className="flex items-center gap-1 text-xs font-semibold text-amber-500 hover:opacity-80 transition cursor-pointer"
+            className="flex min-h-12 items-center gap-1 text-xs font-semibold text-amber-500 hover:opacity-80 transition cursor-pointer md:min-h-0"
           >
             <Star className="h-3.5 w-3.5 fill-amber-500" />
             <span>{pension.ratingAverage > 0 ? pension.ratingAverage.toFixed(1) : 'Nuevo'}</span>
@@ -472,7 +472,7 @@ export function PensionDetailContent({
             <button
               type="button"
               onClick={() => setIsAmenitiesModalOpen(true)}
-              className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+              className="text-xs font-semibold text-primary hover:underline flex min-h-12 items-center gap-0.5 cursor-pointer md:min-h-0"
             >
               <span>Ver más detalles</span>
               <ChevronRight className="h-3.5 w-3.5" />
@@ -738,7 +738,7 @@ export function PensionDetailContent({
             }
             setIsSuggestEditOpen(true);
           }}
-          className={`text-xs font-semibold text-primary transition shrink-0 ${
+          className={`min-h-12 text-xs font-semibold text-primary transition shrink-0 md:min-h-0 ${
             capabilities.allowSuggestEdit ? 'hover:underline cursor-pointer' : 'cursor-default'
           }`}
         >
@@ -811,7 +811,7 @@ export function PensionDetailContent({
             onClick={(e) => e.preventDefault()}
             className={
               pension.contactWhatsapp || pension.contactPhone
-                ? 'w-full min-h-11 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 text-foreground font-semibold text-xs rounded-xl cursor-default'
+                ? 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 text-foreground font-semibold text-xs rounded-xl cursor-default'
                 : 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight bg-primary text-primary-foreground font-bold text-sm rounded-xl shadow-md cursor-default'
             }
           >
@@ -823,7 +823,7 @@ export function PensionDetailContent({
               id={`btn-view-user-review-${pension.id}`}
               variant="outline"
               onClick={() => setIsReviewsModalOpen(true)}
-              className="w-full min-h-11 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs rounded-xl transition cursor-pointer"
+              className="w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs rounded-xl transition cursor-pointer"
             >
               <Check className="h-4 w-4 shrink-0 text-primary" />
               <span>Ya calificaste esta pensión (Ver opiniones)</span>
@@ -839,7 +839,7 @@ export function PensionDetailContent({
               }}
               className={
                 pension.contactWhatsapp || pension.contactPhone
-                  ? 'w-full min-h-11 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 hover:bg-secondary text-foreground font-semibold text-xs rounded-xl transition cursor-pointer'
+                  ? 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 hover:bg-secondary text-foreground font-semibold text-xs rounded-xl transition cursor-pointer'
                   : 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight bg-primary hover:opacity-95 text-primary-foreground font-bold text-sm rounded-xl shadow-md active:scale-[0.98] transition cursor-pointer'
               }
             >
@@ -853,7 +853,7 @@ export function PensionDetailContent({
             onClick={isComparing ? showComparisonNotice : openAuthModal}
             className={
               pension.contactWhatsapp || pension.contactPhone
-                ? 'w-full min-h-11 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 hover:bg-secondary text-foreground font-semibold text-xs rounded-xl transition cursor-pointer'
+                ? 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight border-border/80 hover:bg-secondary text-foreground font-semibold text-xs rounded-xl transition cursor-pointer'
                 : 'w-full min-h-12 h-auto py-2.5 px-3 whitespace-normal text-center leading-tight bg-primary hover:opacity-95 text-primary-foreground font-bold text-sm rounded-xl shadow-md active:scale-[0.98] transition cursor-pointer'
             }
           >
