@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PensionCompareButton } from '@/components/pensions/pension-compare-button';
 import { PensionDetailContent } from '@/components/pensions/pension-detail-content';
 import { NavigationProvider, useNavigation } from '@/contexts/navigation-context';
@@ -119,6 +119,10 @@ async function openPair() {
   selectCompare('Pensión B');
   return screen.findByRole('dialog', { name: 'Comparación de dos pensiones' });
 }
+
+beforeAll(async () => {
+  await import('@/components/pensions/pension-comparison');
+});
 
 beforeEach(() => {
   auth.user = { id: 'student-a', role: 'STUDENT' };
