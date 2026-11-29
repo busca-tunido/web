@@ -387,6 +387,29 @@ function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number):
   return Math.hypot(dLat, dLng);
 }
 
+export function safeFlyTo(
+  map: import('leaflet').Map,
+  lat: number,
+  lng: number,
+  zoom: number,
+  options?: import('leaflet').ZoomPanOptions,
+): void {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom)) {
+    return;
+  }
+  const container = map.getContainer();
+  if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+    map.invalidateSize({ animate: false });
+  }
+  const size = map.getSize();
+  if (!size || size.x <= 0 || size.y <= 0 || !Number.isFinite(size.x) || !Number.isFinite(size.y)) {
+    map.stop();
+    map.setView([lat, lng], zoom, { animate: false });
+    return;
+  }
+  map.flyTo([lat, lng], zoom, options);
+}
+
 function getTileUrl(theme: 'light' | 'dark') {
   const apiKey = env.NEXT_PUBLIC_CARTO_API_KEY;
   const keyParam = apiKey ? `?key=${apiKey}` : '';
@@ -452,15 +475,19 @@ export function MapScreen({
 
   useEffect(() => {
     const updateHeight = () => {
-      if (mapContainerRef.current) {
-        const h = mapContainerRef.current.clientHeight || window.innerHeight;
-        setContainerHeight(h);
-        containerHeightRef.current = h;
-        const map = mapInstanceRef.current;
-        if (map) {
-          map.stop();
-          map.invalidateSize({ animate: false });
-        }
+      const el = mapContainerRef.current;
+      if (!el) return;
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width <= 0 || height <= 0) {
+        return;
+      }
+      setContainerHeight(height);
+      containerHeightRef.current = height;
+      const map = mapInstanceRef.current;
+      if (map) {
+        map.stop();
+        map.invalidateSize({ animate: false });
       }
     };
     updateHeight();
@@ -537,23 +564,32 @@ export function MapScreen({
 
   useEffect(() => {
     if (!isVisible) return;
-    const rafId = requestAnimationFrame(() => {
+    const invalidateIfSized = () => {
+      const el = mapContainerRef.current;
       const map = mapInstanceRef.current;
-      if (map) {
+      if (map && el && el.clientWidth > 0 && el.clientHeight > 0) {
         map.invalidateSize({ animate: false });
       }
-    });
+    };
+    invalidateIfSized();
+    const rafId = requestAnimationFrame(invalidateIfSized);
     return () => cancelAnimationFrame(rafId);
   }, [isVisible]);
 
   const panToPension = useCallback((lat: number, lng: number) => {
     const map = mapInstanceRef.current;
     const L = leafletModuleRef.current;
-    if (!map || !L) return;
+    if (!map || !L || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    const size = map.getSize();
+    if (!size || size.x <= 0 || size.y <= 0) {
+      map.setView([lat, lng], map.getZoom(), { animate: false });
+      return;
+    }
 
     const zoom = map.getZoom();
     const markerPoint = map.project([lat, lng], zoom);
-    const height = map.getSize().y || containerHeightRef.current || 800;
+    const height = size.y || containerHeightRef.current || 800;
     const topBarHeight = 68;
     const drawerTop = height * 0.5;
     const visibleCenterY = (topBarHeight + drawerTop) / 2;
@@ -670,7 +706,7 @@ export function MapScreen({
         } else {
           marker.on('click', () => {
             const nextZoom = Math.min(map.getZoom() + 2, 17);
-            map.flyTo([cluster.latitude, cluster.longitude], nextZoom, {
+            safeFlyTo(map, cluster.latitude, cluster.longitude, nextZoom, {
               duration: 0.5,
             });
           });
@@ -746,7 +782,9 @@ export function MapScreen({
       if (!hasCenteredOnDeviceRef.current) {
         hasCenteredOnDeviceRef.current = true;
         if (!selectedCity && !selectedUniversity && !selectedPension && !hasDraggedMapRef.current) {
-          map.flyTo([browserLocation.latitude, browserLocation.longitude], 15, { duration: 1.2 });
+          safeFlyTo(map, browserLocation.latitude, browserLocation.longitude, 15, {
+            duration: 1.2,
+          });
         }
       }
     } else {
@@ -1115,8 +1153,15 @@ export function MapScreen({
       markersLayerRef.current = markersGroup;
 
       setTimeout(() => {
-        if (isMounted && mapInstanceRef.current) {
-          mapInstanceRef.current.invalidateSize();
+        const el = mapContainerRef.current;
+        if (
+          isMounted &&
+          mapInstanceRef.current &&
+          el &&
+          el.clientWidth > 0 &&
+          el.clientHeight > 0
+        ) {
+          mapInstanceRef.current.invalidateSize({ animate: false });
           handleMapMoveEndRef.current({ immediate: true });
         }
       }, 150);
@@ -1220,7 +1265,7 @@ export function MapScreen({
       latitude: selectedUniversity.latitude,
       longitude: selectedUniversity.longitude,
     });
-    map.flyTo([selectedUniversity.latitude, selectedUniversity.longitude], 15, {
+    safeFlyTo(map, selectedUniversity.latitude, selectedUniversity.longitude, 15, {
       duration: 1.2,
     });
     fetchPensionsAroundLocation(selectedUniversity.latitude, selectedUniversity.longitude, 15);
@@ -1233,7 +1278,7 @@ export function MapScreen({
     const cityMatch = cities.find((c) => c.name.toLowerCase() === selectedCity.toLowerCase());
     if (cityMatch) {
       setExploredCenter({ latitude: cityMatch.latitude, longitude: cityMatch.longitude });
-      map.flyTo([cityMatch.latitude, cityMatch.longitude], 13, {
+      safeFlyTo(map, cityMatch.latitude, cityMatch.longitude, 13, {
         duration: 1.2,
       });
       fetchPensionsAroundLocation(cityMatch.latitude, cityMatch.longitude, 25);
@@ -1244,7 +1289,7 @@ export function MapScreen({
 
   const handleCenterOnUser = (location: BrowserLocation): void => {
     if (mapInstanceRef.current) {
-      mapInstanceRef.current.flyTo([location.latitude, location.longitude], 15, {
+      safeFlyTo(mapInstanceRef.current, location.latitude, location.longitude, 15, {
         duration: 1.2,
       });
     }

@@ -162,4 +162,21 @@ describe('StudentRegisterModal - Auto-Detect University Affiliation', () => {
       expect(screen.getByText('El nombre debe tener al menos 2 caracteres')).toBeDefined();
     });
   });
+
+  it('stacks the modal footer vertically on desktop so Completar Registro stays inside the dialog', () => {
+    render(
+      <StudentRegisterModal
+        isOpen={true}
+        onClose={vi.fn()}
+        prefilledEmail="estudiante@uchile.cl"
+        detectedUniversity={mockDetectedUniversity}
+      />,
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /Completar Registro/i });
+    const footer = submitBtn.parentElement;
+    expect(footer).not.toBeNull();
+    expect(footer?.className).toContain('flex-col');
+    expect(footer?.className).toContain('sm:flex-col');
+  });
 });

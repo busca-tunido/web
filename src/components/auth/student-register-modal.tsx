@@ -325,7 +325,7 @@ export function StudentRegisterModal({
             )}
           </div>
 
-          <ResponsiveModalFooter className="px-0 pt-3 pb-2 border-t-0 bg-transparent flex flex-col gap-2">
+          <ResponsiveModalFooter className="px-0 pt-3 pb-2 border-t-0 bg-transparent flex flex-col sm:flex-col sm:justify-start gap-2">
             <Button
               id="btn-complete-register"
               type="submit"

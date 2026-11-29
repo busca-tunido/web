@@ -39,8 +39,8 @@ export type AuthScreenProps = {
 };
 
 const DEFAULT_LANDLORD_LOGIN: LoginInput = {
-  email: '',
-  password: '',
+  email: 'propietario.demo@buscatunido.cl',
+  password: 'Password123!',
 };
 
 const EMPTY_LANDLORD_REGISTER: LandlordRegisterInput = {

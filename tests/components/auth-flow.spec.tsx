@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthScreen } from '@/components/auth/auth-screen';
 import { EmailCheckStep } from '@/components/auth/email-check-step';
 import { StudentRegisterModal } from '@/components/auth/student-register-modal';
 import { LoginError } from '@/lib/api-response';
@@ -332,5 +333,43 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
     await waitFor(() => {
       expect(screen.getByText(/Este correo ya ha sido registrado/i)).toBeDefined();
     });
+  });
+
+  it('prefills student demo credentials by default and advances to password step', async () => {
+    vi.mocked(authService.checkEmailExists).mockResolvedValueOnce({
+      status: 'success',
+      statusCode: 200,
+      data: { exists: true, role: 'STUDENT' },
+    });
+
+    render(<EmailCheckStep />);
+
+    const emailInput = document.querySelector('#student-email') as HTMLInputElement;
+    expect(emailInput.value).toBe('estudiante.demo@uchile.cl');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
+    });
+
+    await waitFor(() => {
+      expect(authService.checkEmailExists).toHaveBeenCalledWith('estudiante.demo@uchile.cl');
+      expect(document.querySelector('#student-password')).not.toBeNull();
+    });
+
+    const passwordInput = document.querySelector('#student-password') as HTMLInputElement;
+    expect(passwordInput.value).toBe('Password123!');
+  });
+
+  it('prefills landlord demo credentials by default in AuthScreen modal', async () => {
+    render(<AuthScreen />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Acceso para dueños/i }));
+    });
+
+    const emailInput = (await screen.findByLabelText(/Correo del Propietario/i)) as HTMLInputElement;
+    const passwordInput = document.querySelector('#landlord-password') as HTMLInputElement;
+    expect(emailInput.value).toBe('propietario.demo@buscatunido.cl');
+    expect(passwordInput.value).toBe('Password123!');
   });
 });
