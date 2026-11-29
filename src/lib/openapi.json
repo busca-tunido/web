@@ -8433,44 +8433,9 @@
             "minimum": 0,
             "maximum": 1500000
           },
-          "waterIncluded": {
-            "type": "boolean",
-            "example": true,
-            "default": true
-          },
-          "electricityIncluded": {
-            "type": "boolean",
-            "example": true,
-            "default": true
-          },
-          "gasIncluded": {
-            "type": "boolean",
-            "example": true,
-            "default": true
-          },
-          "internetIncluded": {
-            "type": "boolean",
-            "example": true,
-            "default": true
-          },
           "curfewTime": {
             "type": "string",
             "example": "23:00"
-          },
-          "guestsAllowed": {
-            "type": "boolean",
-            "example": true,
-            "default": false
-          },
-          "smokingAllowed": {
-            "type": "boolean",
-            "example": false,
-            "default": false
-          },
-          "petsAllowed": {
-            "type": "boolean",
-            "example": false,
-            "default": false
           },
           "quietHoursStart": {
             "type": "string",
@@ -8479,6 +8444,27 @@
           "quietHoursEnd": {
             "type": "string",
             "example": "07:00"
+          },
+          "waterIncluded": {
+            "type": "boolean"
+          },
+          "electricityIncluded": {
+            "type": "boolean"
+          },
+          "gasIncluded": {
+            "type": "boolean"
+          },
+          "internetIncluded": {
+            "type": "boolean"
+          },
+          "guestsAllowed": {
+            "type": "boolean"
+          },
+          "petsAllowed": {
+            "type": "boolean"
+          },
+          "smokingAllowed": {
+            "type": "boolean"
           },
           "amenitiesToAdd": {
             "example": ["sala-estudio"],

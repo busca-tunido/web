@@ -2122,47 +2122,19 @@ export interface components {
       readonly baseMonthlyPrice?: number;
       /** @example 250000 */
       readonly deposit?: number;
-      /**
-       * @default true
-       * @example true
-       */
-      readonly waterIncluded: boolean;
-      /**
-       * @default true
-       * @example true
-       */
-      readonly electricityIncluded: boolean;
-      /**
-       * @default true
-       * @example true
-       */
-      readonly gasIncluded: boolean;
-      /**
-       * @default true
-       * @example true
-       */
-      readonly internetIncluded: boolean;
       /** @example 23:00 */
       readonly curfewTime?: string;
-      /**
-       * @default false
-       * @example true
-       */
-      readonly guestsAllowed: boolean;
-      /**
-       * @default false
-       * @example false
-       */
-      readonly smokingAllowed: boolean;
-      /**
-       * @default false
-       * @example false
-       */
-      readonly petsAllowed: boolean;
       /** @example 23:00 */
       readonly quietHoursStart?: string;
       /** @example 07:00 */
       readonly quietHoursEnd?: string;
+      readonly waterIncluded?: boolean;
+      readonly electricityIncluded?: boolean;
+      readonly gasIncluded?: boolean;
+      readonly internetIncluded?: boolean;
+      readonly guestsAllowed?: boolean;
+      readonly petsAllowed?: boolean;
+      readonly smokingAllowed?: boolean;
       /**
        * @example [
        *       "sala-estudio"
