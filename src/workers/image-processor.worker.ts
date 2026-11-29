@@ -1,4 +1,4 @@
-export interface ImageWorkerRequestMessage {
+export type ImageWorkerRequestMessage = {
   readonly id: string;
   readonly file: Blob;
   readonly primaryMaxDimension: number;
@@ -7,7 +7,7 @@ export interface ImageWorkerRequestMessage {
   readonly thumbnailMaxDimension: number;
   readonly thumbnailQuality: number;
   readonly thumbnailMaxBytes: number;
-}
+};
 
 export type ImageWorkerResponseMessage =
   | {
@@ -25,13 +25,13 @@ export type ImageWorkerResponseMessage =
       readonly reason: string;
     };
 
-interface WorkerGlobalLike {
+type WorkerGlobalLike = {
   addEventListener: (
     type: 'message',
     listener: (event: MessageEvent<ImageWorkerRequestMessage>) => void,
   ) => void;
   postMessage: (message: ImageWorkerResponseMessage) => void;
-}
+};
 
 const QUALITY_RETRY_STEPS = [0.7, 0.55] as const;
 

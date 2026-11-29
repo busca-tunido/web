@@ -36,11 +36,11 @@ export type ProcessImageOptions = {
   readonly timeoutMs?: number;
 };
 
-interface PendingWorkerJob {
+type PendingWorkerJob = {
   resolve: (result: ProcessImageResult) => void;
   timeoutId: ReturnType<typeof setTimeout>;
   cleanupAbort?: () => void;
-}
+};
 
 const QUALITY_RETRY_STEPS = [0.7, 0.55] as const;
 
@@ -362,12 +362,6 @@ async function processOnMainThreadCanvas(file: Blob): Promise<ProcessImageResult
   }
 }
 
-/**
- * Compresses and converts an image to WebP (primary + thumbnail) locally in a Web Worker.
- * Falls back cleanly to main-thread `<canvas>` when `Worker`/`OffscreenCanvas` are unavailable,
- * or returns `{ status: 'server-fallback' }` when the browser cannot decode the format (e.g. HEIC)
- * or cannot encode genuine WebP (older Safari).
- */
 export async function processImageLocally(
   file: Blob,
   options?: ProcessImageOptions,

@@ -1,15 +1,15 @@
 import type { NextConfig } from 'next';
 import { env } from './src/env';
 
-function getCustomStorageRemotePattern(): { protocol: 'https' | 'http'; hostname: string } | null {
+function getCustomStorageRemotePattern(): URL | null {
   if (!env.NEXT_PUBLIC_STORAGE_BASE_URL) return null;
   try {
     const parsed = new URL(env.NEXT_PUBLIC_STORAGE_BASE_URL);
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    return {
-      protocol: parsed.protocol === 'http:' ? 'http' : 'https',
-      hostname: parsed.hostname,
-    };
+    parsed.pathname = `${parsed.pathname.replace(/\/+$/, '')}/**`;
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed;
   } catch {
     return null;
   }
@@ -27,42 +27,18 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.r2.dev',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.r2.cloudflarestorage.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.backblazeb2.com',
-      },
       ...(customStoragePattern ? [customStoragePattern] : []),
       {
         protocol: 'https',
-        hostname: '*.storage.c-2.us-east-2.aws.neon.tech',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.neon.tech',
+        hostname: 'media.buscatunido.cl',
+        port: '',
+        pathname: '/v1/**',
       },
       {
         protocol: 'https',
         hostname: 'buscatunido.vercel.app',
-      },
-      {
-        protocol: 'https',
-        hostname: 'buscatunido-api.onrender.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.vercel.app',
-      },
-      {
-        protocol: 'https',
-        hostname: '*.onrender.com',
+        port: '',
+        pathname: '/**',
       },
     ],
   },
