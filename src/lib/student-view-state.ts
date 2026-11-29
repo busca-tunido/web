@@ -37,7 +37,7 @@ export const STUDENT_TAB_CONFIG = {
     id: 'history',
     title: 'Estadías | BuscaTuNido',
     layoutMode: 'scroll',
-    showSearchBar: true,
+    showSearchBar: false,
     preload: (options) => preloadStudentTab('history', options),
   },
   account: {

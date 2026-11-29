@@ -86,10 +86,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
     : 0;
 
   return (
-    <div
-      id="favorites-screen-view"
-      className="flex flex-col gap-6 px-4 md:px-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 pt-2"
-    >
+    <div id="favorites-screen-view" className="flex flex-col gap-6 px-4 md:px-0 pb-6 md:pb-12 pt-3">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-foreground">Tus Favoritos</h2>
@@ -116,7 +113,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
       />
 
       {errorMessage && (
-        <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-12 left-4 right-4 z-50 flex items-center justify-between rounded-xl bg-destructive text-destructive-foreground px-4 py-3 text-xs font-semibold shadow-lg">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-12 left-4 right-4 z-50 flex items-center justify-between rounded-xl bg-destructive text-destructive-foreground px-4 py-3 text-xs font-semibold shadow-lg">
           <span>{errorMessage}</span>
           <button
             type="button"

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
+    <div className="min-h-dvh bg-background text-foreground transition-colors">
       <PublicNavHeader title="Términos de Servicio" />
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">

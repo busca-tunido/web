@@ -15,8 +15,8 @@ export function BrandLogo({
   priority = false,
 }: BrandLogoProps) {
   const iconDimensions = {
-    sm: { width: 74, height: 64 },
-    md: { width: 84, height: 71 },
+    sm: { width: 52, height: 45 },
+    md: { width: 76, height: 64 },
     lg: { width: 94, height: 78 },
     xl: { width: 104, height: 88 },
   }[size];
@@ -43,7 +43,7 @@ export function BrandLogo({
         />
         <span
           className={cn(
-            "font-black tracking-tight text-foreground leading-none [font-feature-settings:'kern'_1]",
+            "whitespace-nowrap font-black tracking-tight text-foreground leading-none [font-feature-settings:'kern'_1]",
             textClasses,
           )}
         >

@@ -14,9 +14,6 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -25,7 +22,6 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -39,11 +35,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       {isOpen && (
         <m.div
           id="auth-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Autenticación"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] overflow-y-auto bg-background/95 backdrop-blur-md flex flex-col justify-between"
+          className="fixed inset-0 z-[100] h-dvh w-full overflow-hidden overscroll-contain bg-background/95 backdrop-blur-md flex flex-col"
         >
           <AuthScreen isModal onClose={onClose} onSuccess={onClose} />
         </m.div>

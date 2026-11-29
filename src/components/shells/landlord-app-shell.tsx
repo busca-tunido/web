@@ -191,84 +191,89 @@ function LandlordAppShellContent({ children }: { children?: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen md:h-screen md:overflow-hidden bg-background flex flex-col md:flex-row text-foreground">
+    <div className="h-dvh overflow-hidden bg-background flex flex-col md:flex-row text-foreground">
       {children}
       <LandlordDesktopSidebar className="hidden md:flex" />
-      <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-y-auto overscroll-y-contain scrollbar-sage">
-        <LandlordMobileHeader
-          className="md:hidden"
-          properties={propertySummaries}
-          selectedPropertyId={selectedPension?.id}
-          selectedPropertyName={selectedPension?.title}
-          onSelectProperty={handleSelectProperty}
-          isActive={selectedPension?.isActive ?? true}
-          onToggleActive={handleToggleActive}
-          onOpenCreatePension={openCreatePensionModal}
-        />
-        <LandlordDesktopHeader className="hidden md:flex" />
-        <main className="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-12">
-          {shouldRenderTab('rooms') && (
-            <section
-              hidden={activeTab !== 'rooms'}
-              aria-hidden={activeTab !== 'rooms'}
-              className={activeTab === 'rooms' ? 'block' : 'hidden'}
-            >
-              <LandlordRoomsScreen
-                selectedPension={selectedPension}
-                pensionId={selectedPension?.id}
-              />
-            </section>
-          )}
-          {shouldRenderTab('pension') && (
-            <section
-              hidden={activeTab !== 'pension'}
-              aria-hidden={activeTab !== 'pension'}
-              className={activeTab === 'pension' ? 'block' : 'hidden'}
-            >
-              <LandlordPensionScreen
-                pension={selectedPension}
-                pensionId={selectedPension?.id}
-                onPensionUpdated={updatePensionInList}
-              />
-            </section>
-          )}
-          {shouldRenderTab('reviews') && (
-            <section
-              hidden={activeTab !== 'reviews'}
-              aria-hidden={activeTab !== 'reviews'}
-              className={activeTab === 'reviews' ? 'block' : 'hidden'}
-            >
-              <LandlordReviewsScreen pension={selectedPension} pensionId={selectedPension?.id} />
-            </section>
-          )}
-          {shouldRenderTab('proposals') && (
-            <section
-              hidden={activeTab !== 'proposals'}
-              aria-hidden={activeTab !== 'proposals'}
-              className={activeTab === 'proposals' ? 'block' : 'hidden'}
-            >
-              <LandlordProposalsScreen pension={selectedPension} pensionId={selectedPension?.id} />
-            </section>
-          )}
-          {shouldRenderTab('pensions') && (
-            <section
-              hidden={activeTab !== 'pensions'}
-              aria-hidden={activeTab !== 'pensions'}
-              className={activeTab === 'pensions' ? 'block' : 'hidden'}
-            >
-              <LandlordPensionsScreen />
-            </section>
-          )}
-          {shouldRenderTab('account') && (
-            <section
-              hidden={activeTab !== 'account'}
-              aria-hidden={activeTab !== 'account'}
-              className={activeTab === 'account' ? 'block' : 'hidden'}
-            >
-              <LandlordAccountScreen />
-            </section>
-          )}
-        </main>
+      <div className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-y-contain scrollbar-sage">
+          <LandlordMobileHeader
+            className="md:hidden"
+            properties={propertySummaries}
+            selectedPropertyId={selectedPension?.id}
+            selectedPropertyName={selectedPension?.title}
+            onSelectProperty={handleSelectProperty}
+            isActive={selectedPension?.isActive ?? true}
+            onToggleActive={handleToggleActive}
+            onOpenCreatePension={openCreatePensionModal}
+          />
+          <LandlordDesktopHeader className="hidden md:flex" />
+          <main className="flex-1 p-4 md:p-8 max-w-6xl w-full mx-auto pb-8 md:pb-12">
+            {shouldRenderTab('rooms') && (
+              <section
+                hidden={activeTab !== 'rooms'}
+                aria-hidden={activeTab !== 'rooms'}
+                className={activeTab === 'rooms' ? 'block' : 'hidden'}
+              >
+                <LandlordRoomsScreen
+                  selectedPension={selectedPension}
+                  pensionId={selectedPension?.id}
+                />
+              </section>
+            )}
+            {shouldRenderTab('pension') && (
+              <section
+                hidden={activeTab !== 'pension'}
+                aria-hidden={activeTab !== 'pension'}
+                className={activeTab === 'pension' ? 'block' : 'hidden'}
+              >
+                <LandlordPensionScreen
+                  pension={selectedPension}
+                  pensionId={selectedPension?.id}
+                  onPensionUpdated={updatePensionInList}
+                />
+              </section>
+            )}
+            {shouldRenderTab('reviews') && (
+              <section
+                hidden={activeTab !== 'reviews'}
+                aria-hidden={activeTab !== 'reviews'}
+                className={activeTab === 'reviews' ? 'block' : 'hidden'}
+              >
+                <LandlordReviewsScreen pension={selectedPension} pensionId={selectedPension?.id} />
+              </section>
+            )}
+            {shouldRenderTab('proposals') && (
+              <section
+                hidden={activeTab !== 'proposals'}
+                aria-hidden={activeTab !== 'proposals'}
+                className={activeTab === 'proposals' ? 'block' : 'hidden'}
+              >
+                <LandlordProposalsScreen
+                  pension={selectedPension}
+                  pensionId={selectedPension?.id}
+                />
+              </section>
+            )}
+            {shouldRenderTab('pensions') && (
+              <section
+                hidden={activeTab !== 'pensions'}
+                aria-hidden={activeTab !== 'pensions'}
+                className={activeTab === 'pensions' ? 'block' : 'hidden'}
+              >
+                <LandlordPensionsScreen />
+              </section>
+            )}
+            {shouldRenderTab('account') && (
+              <section
+                hidden={activeTab !== 'account'}
+                aria-hidden={activeTab !== 'account'}
+                className={activeTab === 'account' ? 'block' : 'hidden'}
+              >
+                <LandlordAccountScreen />
+              </section>
+            )}
+          </main>
+        </div>
         <LandlordBottomNav activeTab={activeTab} onTabChange={setActiveTab} className="md:hidden" />
       </div>
       {(hasOpenedCreatePension || isCreatePensionOpen) && (

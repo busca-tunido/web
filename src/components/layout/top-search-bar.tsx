@@ -43,14 +43,14 @@ export function TopSearchBar({
   } = useAnimatedIconTrigger();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 px-3 sm:px-4 py-3 backdrop-blur-xl transition-colors md:hidden">
+    <header className="sticky top-0 z-40 w-full shrink-0 border-b border-border/60 bg-background/90 px-3 sm:px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2.5 backdrop-blur-xl transition-colors md:hidden">
       <div className="w-full flex flex-col gap-2">
         <div className="flex items-center gap-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <SearchIcon
               ref={searchIconRef}
               size={16}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
             />
             <input
               id="top-search-input"
@@ -67,14 +67,15 @@ export function TopSearchBar({
               onFocus={startSearchAnimation}
               onBlur={stopSearchAnimation}
               onChange={(e) => onFilterChange({ ...filters, query: e.target.value })}
-              placeholder="Buscar pensión, universidad o barrio..."
-              className="h-11 w-full rounded-full border border-sage/25 bg-card/90 pl-11 pr-9 text-sm text-foreground placeholder:text-muted-foreground shadow-sm focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 transition-colors"
+              placeholder="Buscar pensión o universidad..."
+              className="h-11 w-full rounded-full border border-sage/25 bg-card/90 pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground shadow-sm focus:border-sage focus:outline-none focus:ring-2 focus:ring-sage/20 transition-colors"
             />
             {filters.query && (
               <button
                 type="button"
                 onClick={() => onFilterChange({ ...filters, query: '' })}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -85,7 +86,7 @@ export function TopSearchBar({
             id="open-filter-drawer-button"
             type="button"
             onClick={onOpenFilterDrawer}
-            className={`relative flex h-11 min-w-[44px] items-center justify-center rounded-full border px-3 transition-colors ${
+            className={`relative flex h-11 min-w-[44px] shrink-0 items-center justify-center rounded-full border px-3 transition-colors ${
               activeFiltersCount > 0
                 ? 'border-sage/40 bg-sage/15 text-sage-foreground font-semibold'
                 : 'border-sage/25 bg-sage/8 text-sage-foreground hover:bg-sage/15'
@@ -101,37 +102,46 @@ export function TopSearchBar({
           </button>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0 w-full">
-          {sortedChips.map((chip) => {
-            const active = chip.isActive(filters);
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => onFilterChange(chip.toggle(filters))}
-                className={`flex h-7.5 items-center justify-center rounded-full border px-3 text-xs shrink-0 cursor-pointer select-none transition-colors ${
-                  active
-                    ? (chip.activeColorClass ??
-                      'border-sage/40 bg-sage/15 text-sage-foreground font-semibold ring-1 ring-sage/30')
-                    : (chip.textColorClass ??
-                      'border-border/60 bg-card/60 text-muted-foreground hover:text-foreground hover:border-border font-medium')
-                }`}
-                aria-pressed={active}
-              >
-                <span>{chip.label}</span>
-              </button>
-            );
-          })}
+        <div className="relative -mx-3 sm:-mx-4">
+          <div
+            id="top-search-filter-chips"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 sm:px-4 pr-10 py-0.5 min-w-0 w-full"
+          >
+            {sortedChips.map((chip) => {
+              const active = chip.isActive(filters);
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => onFilterChange(chip.toggle(filters))}
+                  className={`flex min-h-9 items-center justify-center rounded-full border px-3.5 text-xs whitespace-nowrap shrink-0 cursor-pointer select-none transition-colors ${
+                    active
+                      ? (chip.activeColorClass ??
+                        'border-sage/40 bg-sage/15 text-sage-foreground font-semibold ring-1 ring-sage/30')
+                      : (chip.textColorClass ??
+                        'border-border/60 bg-card/60 text-muted-foreground hover:text-foreground hover:border-border font-medium')
+                  }`}
+                  aria-pressed={active}
+                >
+                  <span>{chip.label}</span>
+                </button>
+              );
+            })}
 
-          {activeFiltersCount > 0 && onResetFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer underline underline-offset-2 ml-1 whitespace-nowrap"
-            >
-              Limpiar
-            </button>
-          )}
+            {activeFiltersCount > 0 && onResetFilters && (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="min-h-9 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer underline underline-offset-2 whitespace-nowrap"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background/95 to-transparent"
+          />
         </div>
 
         {selectedCityName && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, LocateOff } from 'lucide-react';
+import { Loader2, LocateOff, X } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { LocateIcon } from '@/components/ui/locate';
@@ -77,7 +77,7 @@ export function UserLocationControl({
 
   return (
     <div
-      className={`flex max-w-[min(18rem,calc(100vw-2rem))] flex-col items-end gap-2 ${className ?? ''}`}
+      className={`flex max-w-[min(15.5rem,calc(100vw-2rem))] flex-col items-end gap-2 ${className ?? ''}`}
     >
       <AnimatePresence>
         {isMessageVisible && (
@@ -87,31 +87,37 @@ export function UserLocationControl({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="rounded-xl border border-border/80 bg-card/95 p-3 text-xs text-foreground shadow-lg backdrop-blur-md"
+            className="flex items-start gap-2 rounded-xl border border-border/80 bg-card/95 px-3 py-2 text-[11px] leading-snug text-foreground shadow-lg backdrop-blur-md"
           >
-            {locating ? (
-              <p role="status">Obteniendo tu ubicación…</p>
-            ) : location ? (
-              <p role="status">
-                Ubicación del dispositivo · precisión aproximada:{' '}
-                {Math.ceil(location.accuracy).toLocaleString('es-CL')} m.
-              </p>
-            ) : (
-              <p role="status">
-                {source === 'saved'
-                  ? 'Mapa centrado en tu última ubicación guardada.'
-                  : 'Mapa centrado en una ubicación aproximada por red.'}
-              </p>
-            )}
-            {location && !locating && (
-              <p className="mt-1 text-muted-foreground">
-                El círculo azul representa el margen de precisión.
-              </p>
-            )}
-            {!location && !locating && (
-              <p className="mt-1 text-muted-foreground">
-                Pulsa el botón para volver a solicitar tu ubicación.
-              </p>
+            <div className="min-w-0 flex-1">
+              {locating ? (
+                <p role="status">Obteniendo tu ubicación…</p>
+              ) : location ? (
+                <p role="status">
+                  Precisión aproximada: {Math.ceil(location.accuracy).toLocaleString('es-CL')} m.
+                </p>
+              ) : (
+                <p role="status">
+                  {source === 'saved'
+                    ? 'Centrado en tu última ubicación guardada.'
+                    : 'Ubicación aproximada por red.'}
+                </p>
+              )}
+              {location && !locating && (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  El círculo azul indica el margen de precisión.
+                </p>
+              )}
+            </div>
+            {!locating && (
+              <button
+                type="button"
+                onClick={() => setHiddenKey(messageKey)}
+                aria-label="Cerrar aviso de ubicación"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
           </m.div>
         )}
@@ -125,7 +131,7 @@ export function UserLocationControl({
           void handleLocate();
         }}
         disabled={locating}
-        className={`flex size-12 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card/95 shadow-lg backdrop-blur-md transition hover:bg-secondary active:scale-90 disabled:opacity-60 ${
+        className={`flex size-12 shrink-0 items-center justify-center rounded-full border border-border/80 bg-card/95 shadow-lg backdrop-blur-md transition hover:bg-secondary active:scale-90 disabled:opacity-60 cursor-pointer ${
           isLocationFailed ? 'text-muted-foreground' : 'text-primary'
         }`}
         title={buttonTitle}

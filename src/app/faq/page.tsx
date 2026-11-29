@@ -25,9 +25,9 @@ const FAQ_ITEMS: FaqItem[] = [
       'Es una plataforma web colaborativa desarrollada para que estudiantes universitarios en Chile encuentren residencias y pensiones estudiantiles cercanas a sus campus, comparando precios reales, servicios incluidos y opiniones de otros estudiantes.',
   },
   {
-    question: '¿Por qué se requiere inicio de sesión obligatorio para acceder a la plataforma?',
+    question: '¿Por qué necesito iniciar sesión para guardar favoritos o publicar reseñas?',
     answer:
-      'Para proteger a la comunidad universitaria y evitar ofertas fraudulentas o reseñas falsas. La plataforma requiere validación mediante correo institucional para estudiantes y verificación de credenciales para los propietarios de los inmuebles.',
+      'Puedes explorar el catálogo y el mapa libremente sin cuenta. Para guardar favoritos, registrar tu historial de estadías, publicar reseñas o proponer correcciones solicitamos validación con correo universitario (o cuenta verificada para dueños) con el fin de proteger a la comunidad y evitar reseñas falsas.',
   },
   {
     question: '¿Cómo funciona la búsqueda interactiva y el mapa?',
@@ -53,7 +53,7 @@ const FAQ_ITEMS: FaqItem[] = [
 
 export default function FaqPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
+    <div className="min-h-dvh bg-background text-foreground transition-colors">
       <PublicNavHeader title="Preguntas Frecuentes" />
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">

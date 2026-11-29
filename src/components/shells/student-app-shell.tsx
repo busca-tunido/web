@@ -200,6 +200,8 @@ function StudentAppShellContent({
 
   const activeTabConfig = STUDENT_TAB_CONFIG[activeTab];
   const isViewportLayout = activeTabConfig.layoutMode === 'viewport';
+  const shouldShowSearchBar =
+    activeTabConfig.showSearchBar && !(activeTab === 'favorites' && !isAuthenticated);
 
   useEffect(() => {
     if (isPensionDetailOpen && selectedPension) {
@@ -342,9 +344,11 @@ function StudentAppShellContent({
 
   return (
     <main
-      className={`relative ${
-        isViewportLayout ? 'h-dvh overflow-hidden' : 'min-h-screen'
-      } bg-background text-foreground flex flex-col justify-between transition-colors`}
+      className={`relative h-dvh overflow-hidden bg-background text-foreground flex flex-col transition-colors ${
+        isViewportLayout
+          ? 'md:h-dvh md:overflow-hidden'
+          : 'md:h-auto md:min-h-dvh md:overflow-visible'
+      }`}
     >
       <DesktopNavbar
         activeTab={activeTab}
@@ -359,13 +363,13 @@ function StudentAppShellContent({
       />
 
       <div
-        className={`w-full flex-1 flex flex-col ${
+        className={`w-full flex-1 min-h-0 flex flex-col ${
           isViewportLayout
-            ? 'h-full overflow-hidden pb-[68px] md:pb-0'
-            : 'mx-auto max-w-lg md:max-w-7xl md:px-6 lg:px-8 pb-20 md:pb-12'
+            ? 'overflow-hidden'
+            : 'overflow-y-auto overscroll-y-contain md:overflow-visible'
         }`}
       >
-        {activeTabConfig.showSearchBar && (
+        {shouldShowSearchBar && (
           <TopSearchBar
             filters={filters}
             onFilterChange={setFilters}
@@ -377,12 +381,18 @@ function StudentAppShellContent({
         )}
 
         {pensionsError && (
-          <div className="px-4 pt-2">
+          <div className="px-4 pt-2 shrink-0 md:mx-auto md:w-full md:max-w-7xl md:px-6 lg:px-8">
             <NetworkErrorBanner message={pensionsError} onRetry={refetchPensions} />
           </div>
         )}
 
-        <div className={isViewportLayout ? 'flex-1 relative overflow-hidden h-full' : 'flex-1'}>
+        <div
+          className={
+            isViewportLayout
+              ? 'flex-1 min-h-0 relative overflow-hidden w-full'
+              : 'flex-1 w-full mx-auto max-w-lg md:max-w-7xl md:px-6 lg:px-8 pb-6 md:pb-12'
+          }
+        >
           {shellState.visitedTabs.map((tab) => {
             const isCurrent = activeTab === tab;
             const isTabViewport = STUDENT_TAB_CONFIG[tab].layoutMode === 'viewport';

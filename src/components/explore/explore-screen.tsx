@@ -89,10 +89,7 @@ export function ExploreScreen({
     isDesktop && !isExpandedUniversities ? sortedUniversities.slice(0, 5) : sortedUniversities;
 
   return (
-    <div
-      id="explore-screen-view"
-      className="flex flex-col gap-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 pt-2"
-    >
+    <div id="explore-screen-view" className="flex flex-col gap-7 pb-6 md:pb-12 pt-3">
       <div className="px-5 md:px-0">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
           Pensiones y Residencias Universitarias en Chile
@@ -100,8 +97,8 @@ export function ExploreScreen({
       </div>
 
       <section>
-        <div className="flex items-center justify-between px-5 md:px-0 mb-3">
-          <div>
+        <div className="flex items-start justify-between gap-3 px-5 md:px-0 mb-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-foreground tracking-tight text-balance">
               Ciudades Universitarias
             </h2>
@@ -112,9 +109,9 @@ export function ExploreScreen({
           <button
             type="button"
             onClick={onNavigateToMap}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20 cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span>Ver mapa</span>
           </button>
         </div>
@@ -213,8 +210,8 @@ export function ExploreScreen({
       </section>
 
       <section>
-        <div className="flex items-center justify-between px-5 md:px-0 mb-3">
-          <div>
+        <div className="flex items-start justify-between gap-3 px-5 md:px-0 mb-3">
+          <div className="min-w-0">
             <h2 className="text-lg font-bold text-foreground tracking-tight text-balance">
               Universidades Destacadas
             </h2>
@@ -225,9 +222,9 @@ export function ExploreScreen({
           <button
             type="button"
             onClick={onNavigateToMap}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/10 px-3.5 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20 cursor-pointer"
           >
-            <MapPin className="h-3.5 w-3.5" />
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span>Ver mapa</span>
           </button>
         </div>
@@ -386,11 +383,11 @@ function PensionListSection({
 
   return (
     <section>
-      <div className="flex items-center justify-between px-5 md:px-0 mb-4">
-        <h2 className="text-lg font-bold text-foreground tracking-tight text-balance">
+      <div className="flex items-center justify-between gap-3 px-5 md:px-0 mb-4">
+        <h2 className="min-w-0 text-lg font-bold text-foreground tracking-tight text-balance">
           Alojamientos Disponibles
         </h2>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
           {totalPensions !== undefined
             ? `${totalPensions} alojamientos`
             : `${featuredPensions.length} alojamientos`}

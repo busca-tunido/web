@@ -475,7 +475,7 @@ export function MapScreen({
 
   const maximizedY = Math.max(24, Math.round(containerHeight * 0.05));
   const halfY = Math.round(containerHeight * 0.5);
-  const minimizedY = Math.max(halfY + 60, containerHeight - 68);
+  const minimizedY = Math.max(halfY + 60, containerHeight - 60);
 
   const targetY =
     drawerState === 'maximized' ? maximizedY : drawerState === 'half' ? halfY : minimizedY;
@@ -1400,7 +1400,7 @@ export function MapScreen({
         >
           <div
             onPointerDown={(e) => dragControls.start(e)}
-            className="w-full flex flex-col items-center justify-center pt-2.5 pb-2 select-none shrink-0 cursor-grab active:cursor-grabbing touch-none"
+            className="w-full min-h-[60px] flex flex-col items-center justify-center pt-2.5 pb-3 select-none shrink-0 cursor-grab active:cursor-grabbing touch-none"
           >
             <button
               type="button"
@@ -1442,7 +1442,7 @@ export function MapScreen({
 
           <div
             ref={cardListRef}
-            className="relative flex-1 overflow-y-auto scrollbar-subtle px-5 pt-2 pb-24 flex flex-col gap-6"
+            className={`relative flex-1 overflow-y-auto overscroll-y-contain scrollbar-subtle px-5 pt-2 pb-20 flex flex-col gap-6 transition-opacity duration-150 ${drawerState === 'minimized' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           >
             <Suspense fallback={<MapDrawerSkeleton />}>
               <MapDrawerPensionList
@@ -1458,7 +1458,7 @@ export function MapScreen({
           </div>
 
           {drawerState === 'maximized' && (
-            <div className="absolute bottom-[5.25rem] left-1/2 -translate-x-1/2 z-40">
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-40">
               <button
                 type="button"
                 onClick={() => setDrawerState('minimized')}

@@ -92,6 +92,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: dark)', color: '#1C1A17' },
     { media: '(prefers-color-scheme: light)', color: '#FBF9F6' },
@@ -109,7 +110,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <RootJsonLd />
       </head>
       <body
-        className={`${inter.className} min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground transition-colors duration-200`}
+        className={`${inter.className} min-h-dvh bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground transition-colors duration-200`}
       >
         <Script src="/theme-init.js" strategy="beforeInteractive" />
         <Providers>{children}</Providers>

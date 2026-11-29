@@ -39,7 +39,7 @@ const QUICK_LINKS: QuickLink[] = [
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
+    <div className="min-h-dvh bg-background text-foreground transition-colors">
       <PublicNavHeader title="404 - No encontrado" />
 
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-12 text-center sm:px-6 sm:py-16">

@@ -55,19 +55,19 @@ export function LandlordBottomNav({
   const navItems: readonly LandlordNavItem[] = [
     {
       id: 'pension',
-      label: 'Mi Pensión',
+      label: 'Pensión',
       icon: Home,
       badge: pendingCount > 0 ? pendingCount : undefined,
     },
     {
       id: 'rooms',
-      label: 'Habitaciones',
+      label: 'Piezas',
       icon: BedDouble,
       badge: totalRooms,
     },
     {
       id: 'pensions',
-      label: 'Pensiones',
+      label: 'Locales',
       icon: Building2,
       badge: pensionsCount,
     },
@@ -89,11 +89,11 @@ export function LandlordBottomNav({
       id="landlord-bottom-navigation"
       aria-label="Navegación del propietario"
       className={cn(
-        'fixed bottom-0 left-0 right-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-lg pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-1.5 transition-colors md:hidden',
+        'relative z-40 w-full shrink-0 border-t border-border/60 bg-card/95 backdrop-blur-xl pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1 transition-colors md:hidden',
         className,
       )}
     >
-      <div className="mx-auto flex max-w-lg items-center justify-around px-2">
+      <div className="mx-auto flex max-w-lg items-center justify-around gap-0.5 px-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -103,39 +103,47 @@ export function LandlordBottomNav({
               key={item.id}
               id={`landlord-nav-tab-${item.id}`}
               type="button"
-              whileTap={{ scale: 0.9 }}
+              whileTap={{ scale: 0.94 }}
               onMouseEnter={() => handlePreloadTab(item.id)}
               onFocus={() => handlePreloadTab(item.id)}
               onPointerDown={() => handlePreloadTab(item.id)}
               onClick={() => onTabChange(item.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'group relative flex min-h-[48px] min-w-[56px] flex-1 flex-col items-center justify-center rounded-xl py-1 text-xs font-medium transition-colors cursor-pointer',
+                'group relative flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer touch-manipulation',
                 isActive
-                  ? 'text-sage-foreground font-semibold bg-sage/10'
+                  ? 'text-sage-foreground font-semibold'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <div className="relative">
-                <Icon
-                  className={cn(
-                    'h-5 w-5 transition-transform duration-200',
-                    isActive ? 'scale-110 text-sage-foreground stroke-[2.2]' : 'stroke-[1.75]',
-                  )}
-                />
-                {item.badge !== undefined && (
-                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-secondary px-1 text-[9px] font-medium text-muted-foreground border border-border/60 tabular-nums shadow-2xs">
-                    {item.badge > 99 ? '99+' : item.badge}
-                  </span>
-                )}
-              </div>
-              <span className="mt-1 text-[11px] tracking-normal">{item.label}</span>
               {isActive && (
                 <m.span
                   layoutId="active-landlord-bottom-nav-indicator"
                   transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                  className="absolute bottom-0 h-1 w-6 rounded-full bg-sage"
+                  className="absolute top-0 h-0.5 w-8 rounded-full bg-sage"
                 />
               )}
+              <div
+                className={cn(
+                  'relative inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors duration-200',
+                  isActive ? 'bg-sage/14 text-sage-foreground' : '',
+                )}
+              >
+                <Icon
+                  className={cn(
+                    'h-5 w-5 transition-transform duration-200',
+                    isActive ? 'scale-105 text-sage-foreground stroke-[2.2]' : 'stroke-[1.75]',
+                  )}
+                />
+                {item.badge !== undefined && (
+                  <span className="absolute -top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-secondary px-1 text-[9px] font-medium text-muted-foreground border border-border/60 tabular-nums shadow-2xs">
+                    {item.badge > 99 ? '99+' : item.badge}
+                  </span>
+                )}
+              </div>
+              <span className="max-w-full truncate whitespace-nowrap leading-none tracking-normal">
+                {item.label}
+              </span>
             </m.button>
           );
         })}

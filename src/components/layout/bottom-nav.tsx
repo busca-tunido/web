@@ -54,30 +54,40 @@ function BottomNavTabButton({
         start();
         onSelect();
       }}
-      className={`group relative flex min-h-[48px] min-w-[56px] flex-1 flex-col items-center justify-center rounded-xl py-1 text-xs font-medium transition-all duration-150 active:scale-95 touch-manipulation ${
+      aria-current={isActive ? 'page' : undefined}
+      className={`group relative flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium transition-colors duration-150 active:scale-95 touch-manipulation cursor-pointer ${
         isActive
-          ? 'text-sage-foreground font-semibold bg-sage/10'
+          ? 'text-sage-foreground font-semibold'
           : 'text-muted-foreground hover:text-foreground'
       }`}
     >
-      <span className="relative inline-flex items-center justify-center">
+      {isActive && (
+        <span
+          aria-hidden="true"
+          className="absolute top-0 h-0.5 w-8 rounded-full bg-sage transition-all duration-200"
+        />
+      )}
+      <span
+        className={`relative inline-flex h-7 w-11 items-center justify-center rounded-full transition-colors duration-200 ${
+          isActive ? 'bg-sage/14 text-sage-foreground' : ''
+        }`}
+      >
         <Icon
           ref={iconRef}
           size={20}
           className={`transition-transform duration-200 ${
-            isActive ? 'scale-110 text-sage-foreground' : ''
+            isActive ? 'scale-105 text-sage-foreground' : ''
           }`}
         />
         {item.badge !== undefined && item.badge > 0 && (
-          <span className="absolute -top-1.5 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground tabular-nums animate-in zoom-in duration-150">
+          <span className="absolute -top-1 right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground tabular-nums animate-in zoom-in duration-150">
             {item.badge}
           </span>
         )}
       </span>
-      <span className="mt-1 text-xs tracking-normal">{item.label}</span>
-      {isActive && (
-        <span className="absolute bottom-0 h-1 w-6 rounded-full bg-sage transition-all duration-200" />
-      )}
+      <span className="max-w-full truncate whitespace-nowrap leading-none tracking-normal">
+        {item.label}
+      </span>
     </button>
   );
 }
@@ -95,18 +105,18 @@ export function BottomNav({ activeTab, onTabChange, onOpenAuthModal }: BottomNav
   const navItems: BottomNavItem[] = [
     { id: 'explore', label: 'Explorar', icon: CompassIcon },
     { id: 'favorites', label: 'Favoritos', icon: HeartIcon, badge: user ? favorites.length : 0 },
-    { id: 'map', label: 'Ubicación', icon: MapPinIcon },
-    { id: 'history', label: 'Mis Estadías', icon: HistoryIcon },
-    { id: 'account', label: 'Mi Cuenta', icon: UserIcon },
+    { id: 'map', label: 'Mapa', icon: MapPinIcon },
+    { id: 'history', label: 'Estadías', icon: HistoryIcon },
+    { id: 'account', label: 'Cuenta', icon: UserIcon },
   ];
 
   return (
     <nav
       id="main-bottom-navigation"
       aria-label="Navegación principal"
-      className="fixed bottom-0 inset-x-0 z-50 border-t border-border/60 bg-card/90 backdrop-blur-xl pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-1.5 transition-colors md:hidden"
+      className="relative z-40 w-full shrink-0 border-t border-border/60 bg-card/95 backdrop-blur-xl pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1 transition-colors md:hidden"
     >
-      <div className="mx-auto flex max-w-lg items-center justify-around px-2">
+      <div className="mx-auto flex max-w-lg items-center justify-around gap-0.5 px-1.5">
         {navItems.map((item) => (
           <BottomNavTabButton
             key={item.id}

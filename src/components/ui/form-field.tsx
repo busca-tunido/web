@@ -80,11 +80,11 @@ export function FormField({
   return (
     <div className={cn('flex flex-col w-full text-left', className)}>
       {label && (
-        <div className="flex items-center justify-between gap-2 pb-1.5">
+        <div className="flex items-center justify-between gap-2 pb-1.5 min-w-0">
           <label
             htmlFor={fieldId}
             className={cn(
-              'text-sm font-medium leading-none text-foreground select-none cursor-pointer',
+              'min-w-0 text-sm font-medium leading-snug text-foreground select-none cursor-pointer',
               hasError && 'text-destructive',
               labelClassName,
             )}
@@ -97,22 +97,15 @@ export function FormField({
             )}
           </label>
           {labelAction ? (
-            labelAction
-          ) : required ? (
-            <Badge
-              variant="outline"
-              className="text-[10px] px-1.5 py-0 h-4 border-primary/20 text-muted-foreground"
-            >
-              Requerido
-            </Badge>
-          ) : (
+            <div className="shrink-0">{labelAction}</div>
+          ) : !required ? (
             <Badge
               variant="secondary"
-              className="text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
+              className="shrink-0 text-[10px] px-1.5 py-0 h-4 text-muted-foreground"
             >
               Opcional
             </Badge>
-          )}
+          ) : null}
         </div>
       )}
 

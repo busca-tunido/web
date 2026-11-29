@@ -91,7 +91,7 @@ const CONTACT_CHANNELS: ContactChannel[] = [
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors">
+    <div className="min-h-dvh bg-background text-foreground transition-colors">
       <PublicNavHeader title="Contacto" />
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
