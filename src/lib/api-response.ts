@@ -1,3 +1,5 @@
+import type { components } from './api-schema';
+
 export type ApiSuccess<T> = {
   status: 'success';
   data: T;
@@ -20,7 +22,27 @@ export type ApiError = {
   statusCode: number;
   errorType: ApiErrorType;
   details?: unknown;
+  errorCode?: components['schemas']['ApiErrorCode'];
+  requiresCaptcha?: boolean;
+  retryAfterSeconds?: number;
 };
+
+export class LoginError extends Error {
+  readonly errorCode: ApiError['errorCode'];
+  readonly requiresCaptcha: boolean;
+  readonly retryAfterSeconds: number | undefined;
+
+  constructor(error: ApiError) {
+    super(error.message);
+    this.errorCode = error.errorCode;
+    this.requiresCaptcha = error.requiresCaptcha === true;
+    this.retryAfterSeconds = error.retryAfterSeconds;
+  }
+}
+
+export function isLoginError(error: unknown): error is LoginError {
+  return error instanceof LoginError;
+}
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiError;
 

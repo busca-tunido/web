@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isApiSuccess } from '@/lib/api-response';
+import { MAX_FALLBACK_IMAGE_BYTES } from '@/lib/image-utils';
 
 const { mockApiPost, mockProcessImageLocally } = vi.hoisted(() => ({
   mockApiPost: vi.fn(),
@@ -241,6 +242,20 @@ describe('uploads.service', () => {
     }
     expect(mockApiPost).toHaveBeenCalledWith('/uploads/presign', expect.any(Object));
     expect(mockApiPost).toHaveBeenCalledWith('/uploads/images', expect.any(Object));
+  });
+
+  it('rejects a file above the multipart limit before sending it to the server', async () => {
+    const file = new File([new Uint8Array(MAX_FALLBACK_IMAGE_BYTES + 1)], 'photo.heic', {
+      type: 'image/heic',
+    });
+    mockProcessImageLocally.mockResolvedValue({ status: 'server-fallback', reason: 'decode-failed' });
+
+    await expect(uploadSingleImage(file)).resolves.toMatchObject({
+      status: 'error',
+      statusCode: 413,
+      message: expect.stringContaining('8 MB'),
+    });
+    expect(mockApiPost).not.toHaveBeenCalled();
   });
 
   it('does NOT fall back when presign returns 401 unauthorized', async () => {

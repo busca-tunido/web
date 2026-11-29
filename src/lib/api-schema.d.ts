@@ -671,17 +671,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** @enum {string} */
+    readonly DatabaseConnectionStatus: 'connected' | 'disconnected';
     readonly DatabaseStatusesDto: {
-      /**
-       * @example connected
-       * @enum {string}
-       */
-      readonly mongodb: 'connected' | 'disconnected';
-      /**
-       * @example connected
-       * @enum {string}
-       */
-      readonly postgresql: 'connected' | 'disconnected';
+      /** @example connected */
+      readonly mongodb: components['schemas']['DatabaseConnectionStatus'];
+      /** @example connected */
+      readonly postgresql: components['schemas']['DatabaseConnectionStatus'];
     };
     readonly HealthCheckResponseDto: {
       /** @example ok */
@@ -722,6 +718,8 @@ export interface components {
       readonly message: string;
       /** @example INVALID_CREDENTIALS */
       readonly errorCode: components['schemas']['ApiErrorCode'];
+      readonly requiresCaptcha?: boolean;
+      readonly retryAfterSeconds?: number;
       readonly errors?: Record<string, never> | null;
     };
     /** @enum {string} */
@@ -881,6 +879,70 @@ export interface components {
        */
       readonly updatedAt: string;
     };
+    readonly UniversityNearbyPensionDto: {
+      readonly id: string;
+      readonly slug: string;
+      readonly title: string;
+      readonly baseMonthlyPrice: number;
+      readonly ratingAverage: number;
+      readonly ratingCount: number;
+    };
+    readonly UniversityNearbyPensionEntryDto: {
+      readonly id: string;
+      readonly slug: string;
+      readonly title: string;
+      readonly baseMonthlyPrice: number;
+      readonly ratingAverage: number;
+      readonly ratingCount: number;
+      readonly pension: components['schemas']['UniversityNearbyPensionDto'];
+    };
+    readonly UniversityDetailResponseDto: {
+      /** @example 6659f8c123456789abcdef02 */
+      readonly id: string;
+      /** @example Universidad de Chile */
+      readonly name: string;
+      /** @example UCh */
+      readonly shortName?: string | null;
+      /** @example UCh */
+      readonly acronym?: string | null;
+      /** @example Santiago */
+      readonly city: string;
+      /** @example Metropolitana */
+      readonly region?: string | null;
+      /** @example Av. Libertador Bernardo O Higgins 1058 */
+      readonly address?: string;
+      /** @example uchile.cl */
+      readonly emailDomain?: string | null;
+      /**
+       * @example [
+       *       "uchile.cl"
+       *     ]
+       */
+      readonly emailDomains?: readonly string[];
+      /** @example https://uchile.cl */
+      readonly website?: string | null;
+      /** @example https://example.com/uchile.webp */
+      readonly imageUrl?: string | null;
+      /** @example https://example.com/logo.webp */
+      readonly logoUrl?: string | null;
+      /** @example -33.4443 */
+      readonly latitude: number;
+      /** @example -70.6558 */
+      readonly longitude: number;
+      readonly campuses?: readonly components['schemas']['CampusAreaResponseDto'][];
+      readonly _count?: components['schemas']['UniversityCountDto'];
+      /**
+       * Format: date-time
+       * @example 2026-03-01T00:00:00.000Z
+       */
+      readonly createdAt: string;
+      /**
+       * Format: date-time
+       * @example 2026-03-01T00:00:00.000Z
+       */
+      readonly updatedAt: string;
+      readonly nearbyPensions: readonly components['schemas']['UniversityNearbyPensionEntryDto'][];
+    };
     readonly CreateUniversityDto: {
       /** @example Universidad de Chile */
       readonly name: string;
@@ -1006,6 +1068,10 @@ export interface components {
       readonly hasPrivateBathroom: boolean;
       /** @example PRIVATE */
       readonly bathType?: components['schemas']['BathType'];
+      /** @example 2 */
+      readonly totalBeds: number;
+      /** @example 1 */
+      readonly availableBeds: number;
       /** @example true */
       readonly isAvailable: boolean;
       /** @example true */
@@ -1197,21 +1263,20 @@ export interface components {
       /** @example https://example.com/santiago.webp */
       readonly imageUrl?: string | null;
     };
+    /** @enum {string} */
+    readonly AmenityCategory:
+      | 'BASIC_UTILITY'
+      | 'ROOM_FEATURE'
+      | 'COMMON_AREA'
+      | 'STUDY_WORK'
+      | 'SAFETY_SECURITY';
     readonly PensionAmenityCatalogItemDto: {
       /** @example wifi-alta-velocidad */
       readonly slug: string;
       /** @example Wi-Fi fibra óptica alta velocidad */
       readonly name: string;
-      /**
-       * @example BASIC_UTILITY
-       * @enum {string}
-       */
-      readonly category:
-        | 'BASIC_UTILITY'
-        | 'ROOM_FEATURE'
-        | 'COMMON_AREA'
-        | 'STUDY_WORK'
-        | 'SAFETY_SECURITY';
+      /** @example BASIC_UTILITY */
+      readonly category: components['schemas']['AmenityCategory'];
       /** @example wifi */
       readonly iconKey?: string | null;
     };
@@ -1459,6 +1524,73 @@ export interface components {
        * @example 2026-03-01T00:00:00.000Z
        */
       readonly updatedAt: string;
+      /** Format: date-time */
+      readonly deletedAt: string | null;
+    };
+    readonly RoomPensionSummaryDto: {
+      readonly id: string;
+      readonly title: string;
+      readonly slug: string;
+      readonly city: string;
+      readonly landlordId: string | null;
+    };
+    readonly RoomDetailResponseDto: {
+      /** @example room-123 */
+      readonly id: string;
+      /** @example 6659f8c123456789abcdef01 */
+      readonly pensionId: string;
+      /** @example 101 */
+      readonly roomNumber?: string | null;
+      /** @example Habitación Individual Luminosa */
+      readonly title: string;
+      /** @example Habitación Individual Luminosa */
+      readonly name?: string | null;
+      /** @example Pieza amoblada con clóset y escritorio. */
+      readonly description?: string | null;
+      /** @example SINGLE */
+      readonly type: components['schemas']['RoomType'];
+      /** @example 250000 */
+      readonly monthlyPrice: number;
+      /** @example 250000 */
+      readonly priceMonthlyClp?: number;
+      /** @example 100000 */
+      readonly deposit?: number | null;
+      /** @example false */
+      readonly hasPrivateBathroom: boolean;
+      /** @example PRIVATE */
+      readonly bathType?: components['schemas']['BathType'];
+      /** @example 1 */
+      readonly totalBeds: number;
+      /** @example 1 */
+      readonly availableBeds: number;
+      /** @example true */
+      readonly isAvailable: boolean;
+      /**
+       * @default true
+       * @example true
+       */
+      readonly isActive: boolean;
+      /** @example 2026-03-01 */
+      readonly availableFrom?: string | null;
+      /**
+       * @example [
+       *       "https://example.com/room1.jpg"
+       *     ]
+       */
+      readonly images: readonly string[];
+      /**
+       * Format: date-time
+       * @example 2026-03-01T00:00:00.000Z
+       */
+      readonly createdAt: string;
+      /**
+       * Format: date-time
+       * @example 2026-03-01T00:00:00.000Z
+       */
+      readonly updatedAt: string;
+      /** Format: date-time */
+      readonly deletedAt: string | null;
+      readonly pension: components['schemas']['RoomPensionSummaryDto'];
     };
     readonly CreateRoomDto: {
       /** @example Hab 101 */
@@ -1840,7 +1972,7 @@ export interface components {
       readonly status: components['schemas']['ReportStatus'];
       /** @example Se contactó al dueño y se corrigió. */
       readonly resolutionNotes?: string | null;
-      readonly pension?: components['schemas']['ReportPensionSummaryDto'];
+      readonly pension?: components['schemas']['ReportPensionSummaryDto'] | null;
       readonly user?: components['schemas']['ReportUserSummaryDto'];
       /**
        * Format: date-time
@@ -1852,6 +1984,8 @@ export interface components {
        * @example 2026-03-01T00:00:00.000Z
        */
       readonly updatedAt: string;
+      /** Format: date-time */
+      readonly deletedAt: string | null;
     };
     readonly CreateReportDto: {
       /** @example 6659f8c123456789abcdef01 */
@@ -1955,22 +2089,64 @@ export interface components {
       readonly proposedChanges: {
         readonly [key: string]: unknown;
       };
+      readonly appliedChanges: {
+        readonly [key: string]: unknown;
+      } | null;
       /** @example El dueño actualizó los precios. */
       readonly submissionNotes?: string | null;
       /** @example Verificado con el propietario. */
       readonly reviewNotes?: string | null;
-      readonly submittedBy: components['schemas']['ProposalUserDto'];
+      readonly submittedBy?: components['schemas']['ProposalUserDto'];
       readonly reviewedBy?: components['schemas']['ProposalUserDto'] | null;
       /**
        * Format: date-time
        * @example 2026-03-01T00:00:00.000Z
        */
       readonly createdAt: string;
+      /** Format: date-time */
+      readonly reviewedAt: string | null;
+      readonly reviewedById: string | null;
+    };
+    readonly ProposalChangesDto: {
+      /** @example Residencia San Joaquín */
+      readonly title?: string;
+      /** @example Excelente pensión cerca de campus San Joaquín */
+      readonly description?: string;
+      /** @example Av. Vicuña Mackenna 4860 */
+      readonly address?: string;
+      /** @example Santiago */
+      readonly city?: string;
+      /** @example San Joaquín */
+      readonly neighborhood?: string;
+      /** @example 250000 */
+      readonly baseMonthlyPrice?: number;
+      /** @example 250000 */
+      readonly deposit?: number;
+      /** @example 23:00 */
+      readonly curfewTime?: string;
+      /** @example 23:00 */
+      readonly quietHoursStart?: string;
+      /** @example 07:00 */
+      readonly quietHoursEnd?: string;
+      readonly waterIncluded?: boolean;
+      readonly electricityIncluded?: boolean;
+      readonly gasIncluded?: boolean;
+      readonly internetIncluded?: boolean;
+      readonly guestsAllowed?: boolean;
+      readonly petsAllowed?: boolean;
+      readonly smokingAllowed?: boolean;
       /**
-       * Format: date-time
-       * @example 2026-03-01T00:00:00.000Z
+       * @example [
+       *       "sala-estudio"
+       *     ]
        */
-      readonly updatedAt: string;
+      readonly amenitiesToAdd?: readonly string[];
+      /**
+       * @example [
+       *       "lavanderia"
+       *     ]
+       */
+      readonly amenitiesToRemove?: readonly string[];
     };
     readonly CreateProposalDto: {
       /** @default BASIC_INFO */
@@ -1986,14 +2162,56 @@ export interface components {
        *       "amenitiesToRemove": []
        *     }
        */
-      readonly proposedChanges: {
-        readonly [key: string]: unknown;
-      };
+      readonly proposedChanges: components['schemas']['ProposalChangesDto'];
       /** @example Actualización tras consulta presencial. */
       readonly submissionNotes?: string;
     };
+    readonly ProposalPensionContextDto: {
+      readonly id: string;
+      readonly title: string;
+      readonly address: string;
+      readonly city: string;
+    };
+    readonly ModerationProposalResponseDto: {
+      /** @example prop-123 */
+      readonly id: string;
+      /** @example 6659f8c123456789abcdef01 */
+      readonly pensionId: string;
+      /** @example 6659f8c123456789abcdef02 */
+      readonly submittedById: string;
+      /** @example BASIC_INFO */
+      readonly type: components['schemas']['ProposalType'];
+      /** @example PENDING */
+      readonly status: components['schemas']['ProposalStatus'];
+      /**
+       * @example {
+       *       "baseMonthlyPrice": 280000
+       *     }
+       */
+      readonly proposedChanges: {
+        readonly [key: string]: unknown;
+      };
+      readonly appliedChanges: {
+        readonly [key: string]: unknown;
+      } | null;
+      /** @example El dueño actualizó los precios. */
+      readonly submissionNotes?: string | null;
+      /** @example Verificado con el propietario. */
+      readonly reviewNotes?: string | null;
+      readonly submittedBy?: components['schemas']['ProposalUserDto'];
+      readonly reviewedBy?: components['schemas']['ProposalUserDto'] | null;
+      /**
+       * Format: date-time
+       * @example 2026-03-01T00:00:00.000Z
+       */
+      readonly createdAt: string;
+      /** Format: date-time */
+      readonly reviewedAt: string | null;
+      readonly reviewedById: string | null;
+      readonly pension: components['schemas']['ProposalPensionContextDto'] | null;
+    };
     readonly PaginatedProposalsResponseDto: {
-      readonly items: readonly components['schemas']['ProposalResponseDto'][];
+      readonly items: readonly components['schemas']['ModerationProposalResponseDto'][];
       readonly pagination: components['schemas']['PaginationMetaDto'];
       /** @example 5 */
       readonly total: number;
@@ -2006,12 +2224,27 @@ export interface components {
       /** @example false */
       readonly hasMore?: boolean;
     };
+    readonly ProposalFieldDiffDto: {
+      /** @description Current value of the field, or null when absent. */
+      readonly current: Record<string, never>;
+      /** @description Proposed value of the field. */
+      readonly proposed: Record<string, never>;
+    };
+    readonly ProposalWithDiffResponseDto: {
+      readonly proposal: components['schemas']['ModerationProposalResponseDto'];
+      readonly diff: {
+        readonly [key: string]: components['schemas']['ProposalFieldDiffDto'];
+      };
+    };
     /** @enum {string} */
     readonly ReviewAction: 'APPROVE' | 'REJECT' | 'MODIFY_AND_APPROVE';
     readonly ReviewProposalDto: {
       /** @example APPROVE */
       readonly action: components['schemas']['ReviewAction'];
-      /** @example Cambios validados telefónicamente. */
+      /**
+       * @description Required when action is REJECT
+       * @example Cambios validados telefónicamente.
+       */
       readonly reviewNotes?: string;
       /**
        * @description Subset or override of changes to apply when action is MODIFY_AND_APPROVE
@@ -2019,7 +2252,7 @@ export interface components {
        *       "curfewTime": "23:30"
        *     }
        */
-      readonly modifiedChanges?: Record<string, never>;
+      readonly modifiedChanges?: components['schemas']['ProposalChangesDto'];
     };
     readonly UpdateReviewVisibilityDto: {
       /**
@@ -2115,6 +2348,13 @@ export interface components {
       readonly height?: number;
       /** @example 185420 */
       readonly size?: number;
+    };
+    readonly MultipartImageRequestDto: {
+      /**
+       * Format: binary
+       * @description Image file (JPEG, PNG, WebP, AVIF, HEIF, GIF; max 8 MB)
+       */
+      readonly file: string;
     };
   };
   responses: never;
@@ -2500,6 +2740,15 @@ export interface operations {
           readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
         };
       };
+      /** @description Conflicto con el estado actual del recurso */
+      readonly 409: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
       /** @description Error interno del servidor */
       readonly 500: {
         headers: {
@@ -2575,7 +2824,7 @@ export interface operations {
             readonly statusCode: number;
             /** @example 2026-11-02T01:00:00.000Z */
             readonly timestamp: string;
-            readonly data: components['schemas']['UniversityResponseDto'];
+            readonly data: components['schemas']['UniversityDetailResponseDto'];
           };
         };
       };
@@ -2728,6 +2977,15 @@ export interface operations {
       };
       /** @description Recurso no encontrado */
       readonly 404: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description Conflicto con el estado actual del recurso */
+      readonly 409: {
         headers: {
           readonly [name: string]: unknown;
         };
@@ -3535,7 +3793,7 @@ export interface operations {
             readonly statusCode: number;
             /** @example 2026-11-02T01:00:00.000Z */
             readonly timestamp: string;
-            readonly data: components['schemas']['RoomResponseDto'];
+            readonly data: components['schemas']['RoomDetailResponseDto'];
           };
         };
       };
@@ -4131,6 +4389,15 @@ export interface operations {
           };
         };
       };
+      /** @description Solicitud inválida o error de validación de datos */
+      readonly 400: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
       /** @description No autorizado / credenciales ausentes o incorrectas */
       readonly 401: {
         headers: {
@@ -4163,7 +4430,7 @@ export interface operations {
   readonly ReportsController_findAll: {
     readonly parameters: {
       readonly query?: {
-        readonly status?: 'PENDING' | 'UNDER_REVIEW' | 'RESOLVED' | 'DISMISSED';
+        readonly status?: components['schemas']['ReportStatus'];
       };
       readonly header?: never;
       readonly path?: never;
@@ -4866,7 +5133,7 @@ export interface operations {
             readonly statusCode: number;
             /** @example 2026-11-02T01:00:00.000Z */
             readonly timestamp: string;
-            readonly data: components['schemas']['ProposalResponseDto'];
+            readonly data: components['schemas']['ProposalWithDiffResponseDto'];
           };
         };
       };
@@ -5275,13 +5542,7 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'multipart/form-data': {
-          /**
-           * Format: binary
-           * @description Image file (JPEG, PNG, WebP, AVIF, HEIF, GIF - max 8MB)
-           */
-          readonly file: string;
-        };
+        readonly 'multipart/form-data': components['schemas']['MultipartImageRequestDto'];
       };
     };
     readonly responses: {
@@ -5313,6 +5574,15 @@ export interface operations {
       };
       /** @description No autorizado / credenciales ausentes o incorrectas */
       readonly 401: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ErrorEnvelopeDto'];
+        };
+      };
+      /** @description El archivo supera el tamaño máximo permitido */
+      readonly 413: {
         headers: {
           readonly [name: string]: unknown;
         };

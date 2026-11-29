@@ -1,6 +1,6 @@
 import { apiFetch, wrapApiResponse } from '@/lib/api-fetch';
 import { type ApiResponse, createSuccess, isApiSuccess } from '@/lib/api-response';
-import type { paths } from '@/lib/api-schema';
+import type { components, paths } from '@/lib/api-schema';
 import { getUniversityImageUrl } from '@/lib/location-images';
 import type {
   CampusAreaDto,
@@ -18,15 +18,12 @@ export type CampusAreasFilterQuery = NonNullable<
   paths['/universities/campuses']['get']['parameters']['query']
 >;
 
-export function mapUniversityDto(raw: UniversityDto): UniversityDto {
-  const name = String(raw.name ?? '');
-  const acronym = String(raw.acronym ?? raw.shortName ?? '');
-  const rawImage =
-    typeof raw.imageUrl === 'string' && raw.imageUrl.trim().length > 0 ? raw.imageUrl : undefined;
-
+export function mapUniversityDto<T extends UniversityDto>(raw: T): T {
   return {
     ...raw,
-    imageUrl: rawImage ?? getUniversityImageUrl(name, acronym),
+    imageUrl:
+      raw.imageUrl?.trim() ||
+      getUniversityImageUrl(raw.name, raw.acronym ?? raw.shortName ?? undefined),
   };
 }
 
@@ -60,13 +57,18 @@ export async function fetchCampusAreas(
   return wrapApiResponse<CampusAreaDto[]>(result, 'Error al obtener campus universitarios');
 }
 
-export async function fetchUniversityDetail(id: string): Promise<ApiResponse<UniversityDto>> {
+type UniversityDetail = components['schemas']['UniversityDetailResponseDto'];
+
+export async function fetchUniversityDetail(id: string): Promise<ApiResponse<UniversityDetail>> {
   const result = await apiFetch.GET('/universities/{id}', {
     params: {
       path: { id },
     },
   });
-  const res = wrapApiResponse<UniversityDto>(result, 'Error al obtener detalle de la universidad');
+  const res = wrapApiResponse<UniversityDetail>(
+    result,
+    'Error al obtener detalle de la universidad',
+  );
   if (!isApiSuccess(res)) {
     return res;
   }
@@ -111,3 +113,12 @@ export async function deleteUniversity(id: string): Promise<ApiResponse<DeleteRe
   });
   return wrapApiResponse<DeleteResultDto>(result, 'Error al eliminar universidad');
 }
+
+export const universitiesService = {
+  fetchUniversities,
+  fetchCampusAreas,
+  fetchUniversityDetail,
+  createUniversity,
+  updateUniversity,
+  deleteUniversity,
+};

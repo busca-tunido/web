@@ -227,7 +227,6 @@ function StudentAppShellContent({
     }
   }, [urlPensionId, pensions, selectedPension?.id, setSelectedPension]);
 
-  // Idle preload of secondary tabs and modal chunks so first click feels instant
   useEffect(() => {
     if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') return;
 

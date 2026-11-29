@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { cacheStore } from '@/lib/cache-store';
 import { authService } from '@/services/auth.service';
 import { favoritesService } from '@/services/favorites.service';
-import { isApiSuccess } from './api-response';
+import { isApiSuccess, LoginError } from './api-response';
 import type { UserProfile } from './types';
 
 type AuthContextType = {
@@ -13,7 +13,7 @@ type AuthContextType = {
   isAuthenticated: boolean;
   isLoading: boolean;
   favorites: string[];
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, turnstileToken?: string) => Promise<void>;
   setSession: (profile: UserProfile, token: string) => void;
   logout: () => void | Promise<void>;
   toggleFavorite: (pensionId: string) => void;
@@ -57,9 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (savedFavs) {
             const parsedFavs = JSON.parse(savedFavs);
             if (Array.isArray(parsedFavs)) {
-              const cleaned = parsedFavs.filter(
-                (id: unknown) => typeof id === 'string' && !id.startsWith('pen-'),
-              );
+              const cleaned = parsedFavs.filter((id: unknown) => typeof id === 'string');
               if (isMounted) setFavorites(cleaned);
               localStorage.setItem('tunido_favs', JSON.stringify(cleaned));
             }
@@ -80,20 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!isMounted) return;
 
         if (isApiSuccess(meRes) && meRes.data?.id) {
-          const raw = meRes.data as unknown as Record<string, unknown>;
-          const userProfile: UserProfile = {
-            ...meRes.data,
-            id: String(raw.id),
-            email: String(raw.email),
-            firstName: String(raw.firstName ?? ''),
-            lastName: String(raw.lastName ?? ''),
-            role: (raw.role as UserProfile['role']) ?? 'STUDENT',
-            isEmailVerified: Boolean(raw.isEmailVerified),
-            createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
-            updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
-          };
-          const resolvedToken = (raw.token as string) ?? savedToken ?? '';
-          setSession(userProfile, resolvedToken);
+          const { token: currentToken, ...profile } = meRes.data;
+          setSession(profile, currentToken ?? savedToken ?? '');
         } else if (meRes.statusCode === 401 && savedToken) {
           setUser(null);
           setToken(null);
@@ -165,40 +151,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [token, user?.role]);
 
-  const login = async (email: string, password: string) => {
-    const res = await authService.loginWithCredentials({ email, password });
+  const login = async (email: string, password: string, turnstileToken?: string) => {
+    const res = await authService.loginWithCredentials({ email, password, turnstileToken });
     if (!isApiSuccess(res)) {
-      throw new Error(res.message);
+      throw new LoginError(res);
     }
-    const raw = res.data as unknown as Record<string, unknown>;
-    const nested =
-      raw && typeof raw === 'object' && 'data' in raw && raw.data
-        ? (raw.data as Record<string, unknown>)
-        : raw;
-    const user = (nested?.user ?? raw?.user) as UserProfile | undefined;
-    const token =
-      (nested?.token as string) ??
-      (nested?.accessToken as string) ??
-      (raw?.token as string) ??
-      (raw?.accessToken as string) ??
-      '';
-
-    if (!user?.id) {
-      throw new Error('No se pudo obtener el perfil del usuario');
-    }
-
-    const profile: UserProfile = {
-      ...user,
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      role: user.role,
-      isEmailVerified: Boolean(user.isEmailVerified),
-      createdAt: user.createdAt || new Date().toISOString(),
-      updatedAt: user.updatedAt || new Date().toISOString(),
-    };
-    setSession(profile, token);
+    setSession(res.data.user, res.data.token);
   };
 
   const logout = async () => {

@@ -105,7 +105,6 @@ vi.mock('@/hooks/use-pension-detail', () => ({
 }));
 
 vi.mock('@/hooks/use-pension-reviews', () => ({
-  createReviewSchema: {},
   usePensionReviews: () => ({
     reviews: mockReviews,
     ratingStats: { average: 4.8, count: 1 },

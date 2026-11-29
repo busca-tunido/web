@@ -19,6 +19,7 @@ const nextPublicApiUrl = process.env.NEXT_PUBLIC_API_URL;
 const nextPublicAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 const nextPublicCartoApiKey = process.env.NEXT_PUBLIC_CARTO_API_KEY ?? '';
 const nextPublicStorageBaseUrl = process.env.NEXT_PUBLIC_STORAGE_BASE_URL ?? '';
+const nextPublicTurnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 if (typeof nextPublicApiUrl !== 'string' || nextPublicApiUrl.length === 0) {
   clientErrors.push('  - NEXT_PUBLIC_API_URL: NEXT_PUBLIC_API_URL is required');
@@ -75,6 +76,7 @@ export type Env = {
   readonly NEXT_PUBLIC_APP_URL: string;
   readonly NEXT_PUBLIC_CARTO_API_KEY: string;
   readonly NEXT_PUBLIC_STORAGE_BASE_URL: string;
+  readonly NEXT_PUBLIC_TURNSTILE_SITE_KEY: string;
   readonly NODE_ENV: NodeEnvironment;
 };
 
@@ -91,6 +93,7 @@ export const env: Env = Object.freeze({
   NEXT_PUBLIC_APP_URL: nextPublicAppUrl as string,
   NEXT_PUBLIC_CARTO_API_KEY: nextPublicCartoApiKey,
   NEXT_PUBLIC_STORAGE_BASE_URL: nextPublicStorageBaseUrl,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: nextPublicTurnstileSiteKey,
   get NODE_ENV(): NodeEnvironment {
     return serverParsedData?.NODE_ENV ?? 'development';
   },

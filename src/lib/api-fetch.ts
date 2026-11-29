@@ -17,13 +17,19 @@ export type SettledBatchResult<T> = {
   allSucceeded: boolean;
 };
 
-export function formatFriendlyErrorMessage(statusCode: number, rawMessage?: string): string {
+export function formatFriendlyErrorMessage(
+  statusCode: number,
+  rawMessage?: string,
+  errorCode?: ApiError['errorCode'],
+): string {
   if (statusCode >= 500) {
     return 'Hubo un inconveniente con el servidor. Por favor, intenta de nuevo más tarde.';
   }
 
   if (statusCode === 401) {
-    return 'Credenciales incorrectas. Verifica tu correo y contraseña.';
+    return errorCode === 'INVALID_CREDENTIALS'
+      ? 'Credenciales incorrectas. Verifica tu correo y contraseña.'
+      : 'Tu sesión expiró. Vuelve a iniciar sesión.';
   }
 
   if (statusCode === 403) {
@@ -128,7 +134,8 @@ export function wrapApiResponse<T>(
     const rawMessage = firstValidationError || errorEnvelope?.message || result.response.statusText;
     const message =
       firstValidationError ||
-      formatFriendlyErrorMessage(statusCode, rawMessage) ||
+      (statusCode === 429 ? errorEnvelope?.message : undefined) ||
+      formatFriendlyErrorMessage(statusCode, rawMessage, errorEnvelope?.errorCode) ||
       defaultErrorMessage;
 
     let errorType: ApiError['errorType'] = 'SERVER_ERROR';
@@ -138,7 +145,12 @@ export function wrapApiResponse<T>(
     else if (statusCode === 404) errorType = 'NOT_FOUND';
     else if (statusCode === 409) errorType = 'CONFLICT_ERROR';
 
-    return createError(message, statusCode, errorType, result.error);
+    return {
+      ...createError(message, statusCode, errorType, result.error),
+      errorCode: errorEnvelope?.errorCode,
+      requiresCaptcha: errorEnvelope?.requiresCaptcha,
+      retryAfterSeconds: errorEnvelope?.retryAfterSeconds,
+    };
   }
 
   const envelope = result.data as { readonly data?: unknown } | null | undefined;

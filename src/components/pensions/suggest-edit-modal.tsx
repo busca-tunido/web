@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertCircle, Check, CheckCircle2, ChevronDown, Loader2, Plus, Send } from 'lucide-react';
-import { useEffect, useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/responsive-modal';
 import { useFormValidation } from '@/hooks/use-form-validation';
 import { useSuggestEdit } from '@/hooks/use-suggest-edit';
+import { isApiSuccess } from '@/lib/api-response';
 import { clampNumber } from '@/lib/format-utils';
-import type { PensionItem } from '@/lib/types';
+import type { PensionAmenityCatalogItemDto, PensionItem } from '@/lib/types';
 import {
   type SuggestEditFormInput,
   suggestEditFormSchema,
@@ -25,6 +26,7 @@ import {
   createInitialSuggestEditState,
   suggestEditReducer,
 } from '@/reducers/suggest-edit-reducer';
+import { pensionsService } from '@/services/pensions.service';
 
 type SuggestEditModalProps = {
   isOpen: boolean;
@@ -32,25 +34,10 @@ type SuggestEditModalProps = {
   pension: PensionItem;
 };
 
-type AmenityCatalogItem = {
-  slug: string;
-  label: string;
-};
-
-const AMENITY_CATALOG: AmenityCatalogItem[] = [
-  { slug: 'wifi-alta-velocidad', label: 'WiFi Alta Velocidad' },
-  { slug: 'cocina-equipada', label: 'Cocina Equipada' },
-  { slug: 'lavadora-secadora', label: 'Lavandería' },
-  { slug: 'sala-estudio-cowork', label: 'Sala de Estudio y Cowork' },
-  { slug: 'calefaccion', label: 'Calefacción' },
-  { slug: 'agua-caliente', label: 'Agua Caliente' },
-  { slug: 'camaras-seguridad', label: 'Cámaras de Seguridad' },
-  { slug: 'conserjeria-24-7', label: 'Conserjería 24/7' },
-  { slug: 'cerradura-digital', label: 'Cerradura Digital' },
-];
-
 export function SuggestEditModal({ isOpen, onClose, pension }: SuggestEditModalProps) {
   const [state, dispatch] = useReducer(suggestEditReducer, pension, createInitialSuggestEditState);
+  const [amenities, setAmenities] = useState<readonly PensionAmenityCatalogItemDto[]>([]);
+  const [amenitiesStatus, setAmenitiesStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const { isSubmitting, errorMessage, successBanner, submitProposal, resetState } = useSuggestEdit(
     pension.id,
   );
@@ -77,6 +64,30 @@ export function SuggestEditModal({ isOpen, onClose, pension }: SuggestEditModalP
       resetSuggestValidation({ submissionNotes: '' });
     }
   }, [isOpen, pension, resetState, resetSuggestValidation]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let active = true;
+    setAmenitiesStatus('loading');
+    void pensionsService.fetchAmenitiesCatalog().then(
+      (result) => {
+        if (!active) return;
+        if (isApiSuccess(result)) {
+          setAmenities(result.data);
+          setAmenitiesStatus('ready');
+        } else {
+          setAmenitiesStatus('error');
+        }
+      },
+      () => {
+        if (active) setAmenitiesStatus('error');
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -170,30 +181,41 @@ export function SuggestEditModal({ isOpen, onClose, pension }: SuggestEditModalP
                 Comodidades y Servicios (Toca para agregar o quitar)
               </h3>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {AMENITY_CATALOG.map((item) => {
-                const isSelected = state.activeAmenities.includes(item.slug);
-                return (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    onClick={() => toggleAmenity(item.slug)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
-                      isSelected
-                        ? 'border-primary bg-primary/10 text-primary font-semibold'
-                        : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted/60'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                    )}
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {amenitiesStatus !== 'ready' || amenities.length === 0 ? (
+              <p className="text-xs text-muted-foreground" role="status">
+                {amenitiesStatus === 'loading'
+                  ? 'Cargando comodidades…'
+                  : amenitiesStatus === 'error'
+                    ? 'No pudimos cargar las comodidades.'
+                    : 'El catálogo de comodidades está vacío.'}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {amenities.map((item) => {
+                  const isSelected = state.activeAmenities.includes(item.slug);
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleAmenity(item.slug)}
+                      className={`inline-flex min-h-12 min-w-12 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 text-primary font-semibold'
+                          : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted/60'
+                      }`}
+                    >
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 text-primary" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+                      )}
+                      <span>{item.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-4 space-y-4">

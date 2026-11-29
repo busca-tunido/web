@@ -12,18 +12,16 @@ describe('shouldBypassImageOptimization', () => {
     }
   });
 
-  it('allows optimization for local paths and configured remote hosts', () => {
+  it('allows optimization for local paths and the public app host', () => {
     expect(shouldBypassImageOptimization('/logo.svg')).toBe(false);
-    expect(
-      shouldBypassImageOptimization(
-        'https://br-gentle-butterfly-aevuizs0.storage.c-2.us-east-2.aws.neon.tech/uploads/v1/production/pensions/abc-thumb.webp',
-      ),
-    ).toBe(false);
     expect(shouldBypassImageOptimization('https://buscatunido.vercel.app/og.png')).toBe(false);
-    expect(shouldBypassImageOptimization('https://preview.vercel.app/img.webp')).toBe(false);
-    expect(shouldBypassImageOptimization('https://buscatunido-api.onrender.com/img.webp')).toBe(
-      false,
-    );
+  });
+
+  it('loads development uploads and older remote images directly', () => {
+    expect(shouldBypassImageOptimization('http://localhost:4000/uploads/photo.webp')).toBe(true);
+    expect(shouldBypassImageOptimization('https://legacy.neon.tech/uploads/photo.webp')).toBe(true);
+    expect(shouldBypassImageOptimization('https://preview.vercel.app/photo.webp')).toBe(true);
+    expect(shouldBypassImageOptimization('https://legacy-api.onrender.com/photo.webp')).toBe(true);
   });
 
   it('bypasses optimization for empty values, blob/data URLs, non-http protocols, and unknown hosts', () => {

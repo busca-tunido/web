@@ -5,26 +5,14 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { PublicNavHeader } from '@/components/common/public-nav-header';
 import { PensionDetailContent } from '@/components/pensions/pension-detail-content';
-import { isApiSuccess } from '@/lib/api-response';
 import { getCurrentChileYear } from '@/lib/format-utils';
-import type { PensionItem } from '@/lib/types';
-import { pensionsService } from '@/services/pensions.service';
+import { fetchPublicPensionDetail } from '@/lib/server-student-prefetch';
 
 type PensionPageProps = {
   params: Promise<{ id: string }>;
 };
 
-const getPensionData = cache(async (id: string): Promise<PensionItem | null> => {
-  try {
-    const res = await pensionsService.fetchPensionById(id);
-    if (!isApiSuccess(res) || !res.data) {
-      return null;
-    }
-    return res.data;
-  } catch {
-    return null;
-  }
-});
+const getPensionData = cache(fetchPublicPensionDetail);
 
 export async function generateMetadata(props: PensionPageProps): Promise<Metadata> {
   const { id } = await props.params;

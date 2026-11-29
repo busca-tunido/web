@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { isApiSuccess } from '@/lib/api-response';
 import type { CreateProposalDto } from '@/lib/types';
+import { editProposalSchema } from '@/lib/validations/pensions.schema';
 import { submitPensionProposal } from '@/services/proposals.service';
 
 export function useSuggestEdit(pensionId: string) {
@@ -11,9 +12,19 @@ export function useSuggestEdit(pensionId: string) {
   const [successBanner, setSuccessBanner] = useState<boolean>(false);
 
   const submitProposal = useCallback(
-    async (submissionNotes: string, proposedChanges: Record<string, unknown>): Promise<boolean> => {
-      if (submissionNotes.trim().length < 5) {
-        setErrorMessage('Por favor incluye una breve explicación para el equipo de moderación.');
+    async (
+      submissionNotes: string,
+      proposedChanges: CreateProposalDto['proposedChanges'],
+    ): Promise<boolean> => {
+      const parsed = editProposalSchema.safeParse({
+        type: 'FULL_UPDATE',
+        proposedChanges,
+        submissionNotes,
+      });
+      if (!parsed.success) {
+        setErrorMessage(
+          parsed.error.issues[0]?.message ?? 'Revisa los cambios que quieres sugerir.',
+        );
         return false;
       }
 
@@ -21,11 +32,7 @@ export function useSuggestEdit(pensionId: string) {
       setErrorMessage(null);
 
       try {
-        const res = await submitPensionProposal(pensionId, {
-          type: 'FULL_UPDATE',
-          proposedChanges: proposedChanges as CreateProposalDto['proposedChanges'],
-          submissionNotes: submissionNotes.trim(),
-        });
+        const res = await submitPensionProposal(pensionId, parsed.data);
 
         if (isApiSuccess(res)) {
           setSuccessBanner(true);

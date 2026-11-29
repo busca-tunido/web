@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthGate } from '@/components/auth/auth-gate';
 import { FavoritesScreen } from '@/components/favorites/favorites-screen';
 import { HistoryScreen } from '@/components/history/history-screen';
+import { BottomNav } from '@/components/layout/bottom-nav';
 import { DesktopNavbar } from '@/components/layout/desktop-navbar';
 import type { SearchFilters } from '@/lib/types';
 
@@ -91,7 +91,7 @@ vi.mock('@/lib/theme-context', () => ({
   }),
 }));
 
-describe('AuthGate and Guest Incentive Screens', () => {
+describe('Guest Incentive Screens', () => {
   beforeEach(() => {
     mockUser = null;
     mockIsLoading = false;
@@ -106,46 +106,6 @@ describe('AuthGate and Guest Incentive Screens', () => {
       refreshFavorites: vi.fn(),
     };
     vi.clearAllMocks();
-  });
-
-  it('renders teaser, lock icon, and CTA when user is not authenticated in AuthGate', () => {
-    render(
-      <AuthGate
-        title="Inicia sesión para ver detalles"
-        description="Conoce opiniones y normas."
-        buttonText="Ingresar ahora"
-      >
-        <div data-testid="secret-content">Contenido exclusivo</div>
-      </AuthGate>,
-    );
-
-    expect(screen.getByText('Inicia sesión para ver detalles')).toBeDefined();
-    expect(screen.getByText('Conoce opiniones y normas.')).toBeDefined();
-
-    const ctaButton = screen.getByRole('button', { name: 'Ingresar ahora' });
-    expect(ctaButton).toBeDefined();
-
-    fireEvent.click(ctaButton);
-    expect(mockOpenAuthModal).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders children directly without overlay when user is authenticated in AuthGate', () => {
-    mockUser = {
-      id: 'usr-1',
-      email: 'student@universidad.cl',
-      firstName: 'Ana',
-      lastName: 'Valdés',
-      role: 'STUDENT',
-    };
-
-    render(
-      <AuthGate>
-        <div data-testid="secret-content">Contenido exclusivo</div>
-      </AuthGate>,
-    );
-
-    expect(screen.getByTestId('secret-content')).toBeDefined();
-    expect(screen.queryByRole('button', { name: /iniciar sesión o regístrate/i })).toBeNull();
   });
 
   it('renders FavoritesGuestIncentive when unauthenticated on FavoritesScreen and triggers modal', () => {
@@ -205,23 +165,28 @@ describe('AuthGate and Guest Incentive Screens', () => {
     expect(handleOpenAuth).toHaveBeenCalledTimes(2);
   });
 
-  it('renders nothing when isLoading is true in AuthGate', () => {
-    mockIsLoading = true;
-    mockUser = null;
-
-    const { container } = render(
-      <AuthGate
-        title="Inicia sesión para ver detalles"
-        description="Conoce opiniones y normas."
-        buttonText="Ingresar ahora"
-      >
-        <div data-testid="secret-content">Contenido exclusivo</div>
-      </AuthGate>,
+  it('keeps the map public and opens auth for guest favorites and history on mobile', () => {
+    const handleTabChange = vi.fn();
+    const handleOpenAuth = vi.fn();
+    render(
+      <BottomNav
+        activeTab="explore"
+        onTabChange={handleTabChange}
+        onOpenAuthModal={handleOpenAuth}
+      />,
     );
 
-    expect(container.firstChild).toBeNull();
-    expect(screen.queryByText('Inicia sesión para ver detalles')).toBeNull();
-    expect(screen.queryByTestId('secret-content')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mapa' }));
+    expect(handleTabChange).toHaveBeenCalledWith('map');
+    expect(handleOpenAuth).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Favoritos' }));
+    expect(handleTabChange).toHaveBeenCalledWith('favorites');
+    expect(handleOpenAuth).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Estadías' }));
+    expect(handleTabChange).toHaveBeenCalledWith('history');
+    expect(handleOpenAuth).toHaveBeenCalledTimes(2);
   });
 
   it('renders FavoritesSkeleton without flashing guest incentive when isLoading is true on FavoritesScreen', () => {

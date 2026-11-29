@@ -75,9 +75,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       } else {
         localStorage.setItem('tunido_theme', newTheme);
       }
-    } catch {
-      // Ignore
-    }
+    } catch {}
   };
 
   const toggleTheme = () => {

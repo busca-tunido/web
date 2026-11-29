@@ -6,58 +6,11 @@ export default function robots(): MetadataRoute.Robots {
   const cleanBaseUrl = baseUrl.replace(/\/$/, '');
 
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: [
-          '/',
-          '/explore',
-          '/pensions/*',
-          '/cities/*',
-          '/terms',
-          '/privacy',
-          '/faq',
-          '/contact',
-          '/llms.txt',
-          '/llms-full.txt',
-        ],
-        disallow: [
-          '/api/',
-          '/landlord/',
-          '/landlord/*',
-          '/cuenta/',
-          '/admin/',
-          '/favorites',
-          '/history',
-          '/account',
-        ],
-      },
-      {
-        userAgent: ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'],
-        allow: [
-          '/',
-          '/explore',
-          '/pensions/*',
-          '/cities/*',
-          '/terms',
-          '/privacy',
-          '/faq',
-          '/contact',
-          '/llms.txt',
-          '/llms-full.txt',
-        ],
-        disallow: [
-          '/api/',
-          '/landlord/',
-          '/landlord/*',
-          '/cuenta/',
-          '/admin/',
-          '/favorites',
-          '/history',
-          '/account',
-        ],
-      },
-    ],
+    rules: {
+      userAgent: '*',
+      allow: ['/', '/explore', '/map', '/pensions/*', '/cities/*'],
+      disallow: ['/api/', '/landlord', '/admin/', '/favorites', '/history', '/account'],
+    },
     sitemap: `${cleanBaseUrl}/sitemap.xml`,
   };
 }

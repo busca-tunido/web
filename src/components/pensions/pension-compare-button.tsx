@@ -72,7 +72,7 @@ export function PensionCompareButton({
         className={cn(
           'flex items-center justify-center rounded-full backdrop-blur-md transition shadow-sm border focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45',
           readOnly ? 'cursor-default' : 'active:scale-90 cursor-pointer hover:text-primary',
-          size === 'lg' ? 'h-11 w-11 min-h-[44px] min-w-[44px]' : 'h-9 w-9',
+          size === 'lg' ? 'size-12 md:size-11' : 'size-12 md:size-9',
           isCompared
             ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
             : 'bg-background/70 text-foreground border-border/40',

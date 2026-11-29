@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createReviewSchema, usePensionReviews } from '@/hooks/use-pension-reviews';
+import { usePensionReviews } from '@/hooks/use-pension-reviews';
+import { createReviewSchema } from '@/lib/validations/reviews.schema';
 import {
   formatStayDate,
   formatStayDateRange,
@@ -214,7 +215,7 @@ describe('usePensionReviews & createReviewSchema', () => {
 
   it('validates review payload via Zod: rejects comments under 15 characters', () => {
     const invalidShortComment = {
-      rating: 5,
+      overallRating: 5,
       comment: 'Muy buena',
     };
     const result = createReviewSchema.safeParse(invalidShortComment);
@@ -223,9 +224,9 @@ describe('usePensionReviews & createReviewSchema', () => {
 
   it('validates review payload via Zod: rejects more than 3 images', () => {
     const tooManyImages = {
-      rating: 4,
+      overallRating: 4,
       comment: 'Este comentario tiene más de quince caracteres válidos.',
-      images: ['img1.jpg', 'img2.jpg', 'img3.jpg', 'img4.jpg'],
+      images: Array.from({ length: 4 }, (_, index) => `https://example.com/image-${index}.jpg`),
     };
     const result = createReviewSchema.safeParse(tooManyImages);
     expect(result.success).toBe(false);
@@ -233,9 +234,9 @@ describe('usePensionReviews & createReviewSchema', () => {
 
   it('validates review payload via Zod: accepts valid review', () => {
     const valid = {
-      rating: 4,
+      overallRating: 4,
       comment: 'Excelente ambiente para estudiantes universitarios.',
-      images: ['img1.jpg', 'img2.jpg'],
+      images: ['https://example.com/image-1.jpg', 'https://example.com/image-2.jpg'],
     };
     const result = createReviewSchema.safeParse(valid);
     expect(result.success).toBe(true);

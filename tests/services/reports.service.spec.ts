@@ -34,6 +34,7 @@ const sampleReport: ReportDto = {
   status: 'PENDING',
   createdAt: '2026-11-02T01:00:00.000Z',
   updatedAt: '2026-11-02T01:00:00.000Z',
+  deletedAt: null,
 };
 
 describe('reportsService', () => {

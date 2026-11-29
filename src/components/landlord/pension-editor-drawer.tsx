@@ -538,9 +538,7 @@ export function PensionEditorDrawer({
           };
         });
       }
-    } catch {
-      // Retain existing coordinates
-    }
+    } catch {}
   };
 
   const handleLocationChange = useCallback(

@@ -27,7 +27,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: '¿Por qué necesito iniciar sesión para guardar favoritos o publicar reseñas?',
     answer:
-      'Puedes explorar el catálogo y el mapa libremente sin cuenta. Para guardar favoritos, registrar tu historial de estadías, publicar reseñas o proponer correcciones solicitamos validación con correo universitario (o cuenta verificada para dueños) con el fin de proteger a la comunidad y evitar reseñas falsas.',
+      'Puedes explorar el catálogo y el mapa, leer reseñas y comparar pensiones sin cuenta. Para guardar favoritos, registrar estadías, publicar reseñas o proponer correcciones necesitas iniciar sesión. El registro de estudiantes requiere un correo universitario.',
   },
   {
     question: '¿Cómo funciona la búsqueda interactiva y el mapa?',

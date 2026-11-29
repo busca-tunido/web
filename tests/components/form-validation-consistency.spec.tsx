@@ -167,6 +167,7 @@ vi.mock('@/services/pensions.service', () => ({
   pensionsService: {
     createPension: vi.fn(),
     updatePension: vi.fn(),
+    fetchAmenitiesCatalog: vi.fn().mockResolvedValue({ success: true, statusCode: 200, data: [] }),
   },
 }));
 
@@ -389,30 +390,36 @@ describe('Form validation consistency across all user roles', () => {
     expect(document.querySelector('#student-auth-error')).toBeNull();
   });
 
-  it('submits EmailCheckStep default demo email and password without requiring user typing', async () => {
+  it('starts with blank student credentials and submits the entered values', async () => {
     vi.mocked(authService.checkEmailExists).mockResolvedValueOnce(
       createSuccess({ exists: true, role: 'STUDENT' }),
     );
     const handleSuccess = vi.fn();
 
     render(<EmailCheckStep onSuccess={handleSuccess} />);
+    const email = screen.getByLabelText<HTMLInputElement>(/Correo institucional universitario/i);
+    expect(email.value).toBe('');
+    fireEvent.change(email, { target: { value: 'student@uchile.cl' } });
 
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
     await waitFor(() => {
-      expect(authService.checkEmailExists).toHaveBeenCalledWith('estudiante.demo@uchile.cl');
+      expect(authService.checkEmailExists).toHaveBeenCalledWith('student@uchile.cl');
       expect(document.querySelector('#student-password')).not.toBeNull();
     });
 
+    const password = screen.getByLabelText<HTMLInputElement>(/Contraseña/i, { selector: 'input' });
+    expect(password.value).toBe('');
+    fireEvent.change(password, { target: { value: 'Password123!' } });
     fireEvent.click(screen.getByRole('button', { name: /Acceder/i }));
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('estudiante.demo@uchile.cl', 'Password123!');
+      expect(mockLogin).toHaveBeenCalledWith('student@uchile.cl', 'Password123!', undefined);
       expect(handleSuccess).toHaveBeenCalled();
     });
   });
 
-  it('submits AuthScreen landlord login with default demo or autofilled values without requiring typing', async () => {
+  it('starts with blank landlord credentials and submits autofilled values', async () => {
     const handleSuccess = vi.fn();
     render(<AuthScreen onSuccess={handleSuccess} />);
 
@@ -422,8 +429,8 @@ describe('Form validation consistency across all user roles', () => {
     const emailInput = document.querySelector('#landlord-email') as HTMLInputElement;
     const passwordInput = document.querySelector('#landlord-password') as HTMLInputElement;
 
-    expect(emailInput.value).toBe('propietario.demo@buscatunido.cl');
-    expect(passwordInput.value).toBe('Password123!');
+    expect(emailInput.value).toBe('');
+    expect(passwordInput.value).toBe('');
 
     emailInput.value = 'dueno.autofill@buscatunido.cl';
     passwordInput.value = 'AutofillPass123!';
@@ -431,7 +438,7 @@ describe('Form validation consistency across all user roles', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('dueno.autofill@buscatunido.cl', 'AutofillPass123!');
+      expect(mockLogin).toHaveBeenCalledWith('dueno.autofill@buscatunido.cl', 'AutofillPass123!', undefined);
       expect(handleSuccess).toHaveBeenCalled();
     });
   });
@@ -441,7 +448,7 @@ describe('Form validation consistency across all user roles', () => {
       createSuccess({ exists: true, role: 'STUDENT' }),
     );
 
-    const { unmount } = render(<EmailCheckStep />);
+    const { unmount } = render(<EmailCheckStep initialEmail="student@uchile.cl" />);
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
 
     await waitFor(() => {

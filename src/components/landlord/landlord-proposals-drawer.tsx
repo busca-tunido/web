@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ProposalPreviewComparisonModal } from '@/components/landlord/proposal-preview-comparison-modal';
+import { ProposalRejectionDialog } from '@/components/landlord/proposal-rejection-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -178,6 +179,7 @@ export function LandlordProposalsDrawer({
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const [previewProposal, setPreviewProposal] = useState<ProposalDto | null>(null);
+  const [rejectionId, setRejectionId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!pensionId) return;
@@ -227,30 +229,27 @@ export function LandlordProposalsDrawer({
     return () => clearTimeout(timer);
   }, [feedbackMessage]);
 
-  const handleReview = async (proposalId: string, status: 'APPROVED' | 'REJECTED') => {
+  const handleApprove = async (proposalId: string) => {
     setProcessingIds((prev) => new Set(prev).add(proposalId));
     setActionError(null);
 
-    const response = await proposalsService.reviewProposal(proposalId, {
-      action: status === 'APPROVED' ? 'APPROVE' : 'REJECT',
-    });
-
-    setProcessingIds((prev) => {
-      const updated = new Set(prev);
-      updated.delete(proposalId);
-      return updated;
-    });
-
-    if (isApiSuccess(response)) {
-      setProposals((prev) => prev.filter((item) => item.id !== proposalId));
-      setFeedbackMessage(
-        status === 'APPROVED' ? 'Sugerencia aprobada exitosamente.' : 'Sugerencia descartada.',
-      );
-      onProposalReviewed?.();
-    } else {
-      setActionError(
-        response.message ?? 'No se pudo completar la acción. Por favor intenta nuevamente.',
-      );
+    try {
+      const response = await proposalsService.approveProposal(proposalId);
+      if (isApiSuccess(response)) {
+        setProposals((prev) => prev.filter((item) => item.id !== proposalId));
+        setFeedbackMessage('Sugerencia aprobada exitosamente.');
+        onProposalReviewed?.();
+      } else {
+        setActionError(response.message);
+      }
+    } catch {
+      setActionError('No se pudo aprobar la sugerencia. Inténtalo nuevamente.');
+    } finally {
+      setProcessingIds((prev) => {
+        const updated = new Set(prev);
+        updated.delete(proposalId);
+        return updated;
+      });
     }
   };
 
@@ -483,7 +482,7 @@ export function LandlordProposalsDrawer({
                           type="button"
                           variant="outline"
                           disabled={isProcessing}
-                          onClick={() => handleReview(proposal.id, 'REJECTED')}
+                          onClick={() => setRejectionId(proposal.id)}
                           className="flex-1 min-h-[48px] h-auto py-2 px-3 whitespace-normal text-center leading-tight border-border text-destructive hover:bg-destructive/10 hover:text-destructive text-xs font-semibold cursor-pointer"
                         >
                           {isProcessing ? (
@@ -497,7 +496,7 @@ export function LandlordProposalsDrawer({
                           type="button"
                           variant="default"
                           disabled={isProcessing}
-                          onClick={() => handleReview(proposal.id, 'APPROVED')}
+                          onClick={() => handleApprove(proposal.id)}
                           className="flex-1 min-h-[48px] h-auto py-2 px-3 whitespace-normal text-center leading-tight bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
                         >
                           {isProcessing ? (
@@ -523,9 +522,21 @@ export function LandlordProposalsDrawer({
           onClose={() => setPreviewProposal(null)}
           pension={pension}
           proposal={previewProposal}
-          onApprove={async (id) => handleReview(id, 'APPROVED')}
-          onReject={async (id) => handleReview(id, 'REJECTED')}
+          onApprove={handleApprove}
+          onReject={async (id) => setRejectionId(id)}
           isProcessing={processingIds.has(previewProposal.id)}
+        />
+      )}
+      {rejectionId && (
+        <ProposalRejectionDialog
+          proposalId={rejectionId}
+          onClose={() => setRejectionId(null)}
+          onRejected={(id) => {
+            setProposals((prev) => prev.filter((proposal) => proposal.id !== id));
+            setActionError(null);
+            setFeedbackMessage('Sugerencia descartada.');
+            onProposalReviewed?.();
+          }}
         />
       )}
     </>

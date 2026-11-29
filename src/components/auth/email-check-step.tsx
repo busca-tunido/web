@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, GraduationCap } from 'lucide-react';
 import type React from 'react';
 import { useRef } from 'react';
 import { StudentRegisterModal } from '@/components/auth/student-register-modal';
+import { TurnstileChallenge } from '@/components/auth/turnstile-challenge';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -30,6 +31,7 @@ export function EmailCheckStep({ className, onSuccess, initialEmail }: EmailChec
     step,
     isCheckingEmail,
     isSubmittingLogin,
+    challenge,
     isRegisterModalOpen,
     error,
     isEduEmail,
@@ -122,7 +124,7 @@ export function EmailCheckStep({ className, onSuccess, initialEmail }: EmailChec
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              maxLength={100}
+              maxLength={255}
               readOnly={step === 'password'}
               disabled={isCheckingEmail || isSubmittingLogin}
               value={email}
@@ -163,7 +165,7 @@ export function EmailCheckStep({ className, onSuccess, initialEmail }: EmailChec
               <PasswordInput
                 id="student-password"
                 autoComplete="current-password"
-                maxLength={64}
+                maxLength={72}
                 disabled={isSubmittingLogin}
                 value={password}
                 onChange={(e) => {
@@ -177,6 +179,10 @@ export function EmailCheckStep({ className, onSuccess, initialEmail }: EmailChec
           </div>
         )}
 
+        {step === 'password' && challenge.required && (
+          <TurnstileChallenge key={challenge.attempt} onToken={challenge.setToken} />
+        )}
+
         {error && (
           <p id="student-auth-error" className="text-xs text-destructive font-medium">
             {translateApiError(error)}
@@ -186,7 +192,9 @@ export function EmailCheckStep({ className, onSuccess, initialEmail }: EmailChec
         <Button
           id="btn-student-continue"
           type="submit"
-          disabled={isCheckingEmail || isSubmittingLogin}
+          disabled={
+            isCheckingEmail || isSubmittingLogin || (challenge.required && !challenge.token)
+          }
           className="mt-2 min-h-12 w-full bg-primary font-bold text-primary-foreground hover:opacity-90 text-sm shadow-md active:scale-[0.98] transition"
         >
           {isCheckingEmail

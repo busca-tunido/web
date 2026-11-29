@@ -123,9 +123,7 @@ export function StudentRegisterModal({
         return;
       }
 
-      setServerError(
-        translateApiError(response.message, 'Error de conexión con el servidor. Reintentar.'),
-      );
+      setServerError(translateApiError(response, 'Error de conexión con el servidor. Reintentar.'));
     } catch {
       setServerError('Error de conexión con el servidor. Reintentar.');
     } finally {
@@ -239,7 +237,7 @@ export function StudentRegisterModal({
             <PasswordInput
               id="register-student-password"
               autoComplete="new-password"
-              maxLength={64}
+              maxLength={72}
               value={values.password}
               onChange={(e) => handleChange('password', e.target.value)}
               onBlur={() => handleBlur('password')}

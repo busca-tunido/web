@@ -7,5 +7,6 @@ export * from './proposals.service';
 export * from './reports.service';
 export * from './reviews.service';
 export * from './rooms.service';
+export * from './stays.service';
 export * from './universities.service';
 export * from './uploads.service';

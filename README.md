@@ -8,18 +8,16 @@ Mobile-first web application for BuscaTuNido, built with Next.js, Tailwind CSS, 
   <img src="assets/map-light.png" alt="BuscaTuNido - Light Mode" width="48%" />
 </p>
 
-## Public Deployments & Links
+## Deployment
 
-- **Web (Production)**: [https://buscatunido.vercel.app/](https://buscatunido.vercel.app/)
-- **Backend API**: [https://buscatunido-api.onrender.com](https://buscatunido-api.onrender.com)
-- **API Docs (Swagger)**: [https://buscatunido-api.onrender.com/api/docs](https://buscatunido-api.onrender.com/api/docs)
+The production web app runs on [Vercel](https://buscatunido.vercel.app/). Set `API_INTERNAL_URL` to the assigned Cloud Run service URL. The API serves Swagger at `/api/docs` on that host.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js >= 20
-- pnpm >= 9
+- Node.js 24.x
+- pnpm 12.21.0
 
 ### Environment Configuration
 
@@ -29,7 +27,11 @@ Copy `.env.example` to `.env.local` (or `.env`) and adjust values as needed:
 cp .env.example .env.local
 ```
 
-In production, Next.js internal rewrites automatically proxy `/api/*` requests to `https://buscatunido-api.onrender.com`.
+- `API_INTERNAL_URL` is the absolute server-side API address. Use `http://localhost:4000` for local development.
+- `NEXT_PUBLIC_API_URL` controls browser requests. Keep `/api` for the Next.js rewrite to `API_INTERNAL_URL`.
+- `NEXT_PUBLIC_APP_URL` is the canonical public address for the web app.
+- `NEXT_PUBLIC_STORAGE_BASE_URL` is the public Cloudflare R2 media address, such as `https://media.buscatunido.cl`. The browser also loads local API uploads directly during development.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is the public site key for the login challenge. Keep the matching secret in the API environment.
 
 ### Commands
 
@@ -51,4 +53,7 @@ pnpm run check
 
 # Code quality check (Biome read-only)
 pnpm run review
+
+# Run the frontend test suite
+pnpm run test
 ```

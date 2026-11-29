@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { env } from '@/env';
+import type { paths } from '@/lib/api-schema';
+
+type ProfileResponse = paths['/auth/me']['get']['responses'][200]['content']['application/json'];
 
 export async function GET(): Promise<NextResponse> {
   try {
@@ -22,7 +25,7 @@ export async function GET(): Promise<NextResponse> {
       },
     });
 
-    const rawData = (await apiRes.json().catch(() => ({}))) as Record<string, unknown>;
+    const rawData: unknown = await apiRes.json().catch(() => ({}));
 
     if (!apiRes.ok) {
       if (apiRes.status === 401) {
@@ -33,11 +36,7 @@ export async function GET(): Promise<NextResponse> {
       return NextResponse.json(rawData, { status: apiRes.status });
     }
 
-    const userPayload = (
-      rawData && typeof rawData === 'object' && 'data' in rawData && rawData.data
-        ? rawData.data
-        : rawData
-    ) as Record<string, unknown>;
+    const userPayload = (rawData as ProfileResponse).data;
 
     return NextResponse.json({
       success: true,

@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, Home, Lock, Mail, Phone, User, X } from 'lucid
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { EmailCheckStep } from '@/components/auth/email-check-step';
+import { TurnstileChallenge } from '@/components/auth/turnstile-challenge';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -18,6 +19,7 @@ import {
   ResponsiveModalTitle,
 } from '@/components/ui/responsive-modal';
 import { useFormValidation } from '@/hooks/use-form-validation';
+import { useLoginChallenge } from '@/hooks/use-login-challenge';
 import { isApiSuccess } from '@/lib/api-response';
 import { useAuth } from '@/lib/auth-context';
 import { translateApiError } from '@/lib/error-translator';
@@ -37,8 +39,8 @@ export type AuthScreenProps = {
 };
 
 const DEFAULT_LANDLORD_LOGIN: LoginInput = {
-  email: 'propietario.demo@buscatunido.cl',
-  password: 'Password123!',
+  email: '',
+  password: '',
 };
 
 const EMPTY_LANDLORD_REGISTER: LandlordRegisterInput = {
@@ -53,6 +55,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
   const { login, setSession } = useAuth();
   const [landlordMode, setLandlordMode] = useState<'login' | 'register'>('login');
   const [landlordError, setLandlordError] = useState('');
+  const challenge = useLoginChallenge();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const loginFormRef = useRef<HTMLFormElement>(null);
@@ -64,14 +67,21 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
     formRef: loginFormRef,
     onSubmit: async (validData) => {
       setLandlordError('');
+      if (challenge.required && !challenge.token) return;
       try {
-        await login(validData.email.trim().toLowerCase(), validData.password);
+        await login(
+          validData.email.trim().toLowerCase(),
+          validData.password,
+          challenge.token || undefined,
+        );
+        challenge.reset();
         setIsDrawerOpen(false);
         onSuccess?.();
         if (typeof window !== 'undefined') {
           window.location.replace('/landlord');
         }
       } catch (err: unknown) {
+        challenge.handleFailure(err);
         setLandlordError(translateApiError(err, 'Error al autenticar. Verifica las credenciales.'));
       }
     },
@@ -110,7 +120,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
           return;
         }
 
-        setLandlordError(translateApiError(res.message, 'No fue posible registrar la cuenta.'));
+        setLandlordError(translateApiError(res, 'No fue posible registrar la cuenta.'));
       } catch (err: unknown) {
         setLandlordError(translateApiError(err, 'Error al procesar el registro.'));
       }
@@ -120,6 +130,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
   const handleCloseModal = () => {
     setIsDrawerOpen(false);
     setLandlordMode('login');
+    challenge.reset();
     setLandlordError('');
     loginValidation.resetForm(DEFAULT_LANDLORD_LOGIN);
     registerValidation.resetForm(EMPTY_LANDLORD_REGISTER);
@@ -268,10 +279,11 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                           autoCapitalize="none"
                           autoCorrect="off"
                           spellCheck={false}
-                          maxLength={100}
+                          maxLength={255}
                           value={loginValidation.values.email}
                           onChange={(e) => {
                             setLandlordError('');
+                            challenge.reset();
                             loginValidation.handleChange('email', e.target.value.trim());
                           }}
                           onBlur={() => loginValidation.handleBlur('email')}
@@ -295,7 +307,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                         <PasswordInput
                           id="landlord-password"
                           autoComplete="current-password"
-                          maxLength={64}
+                          maxLength={72}
                           value={loginValidation.values.password}
                           onChange={(e) => {
                             setLandlordError('');
@@ -307,10 +319,16 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                         />
                       </FormField>
 
+                      {challenge.required && (
+                        <TurnstileChallenge key={challenge.attempt} onToken={challenge.setToken} />
+                      )}
+
                       <Button
                         id="btn-landlord-submit"
                         type="submit"
-                        disabled={loginValidation.isSubmitting}
+                        disabled={
+                          loginValidation.isSubmitting || (challenge.required && !challenge.token)
+                        }
                         className="mt-2 h-12 w-full bg-primary font-bold text-primary-foreground hover:opacity-90 text-sm shadow-md active:scale-[0.98] transition cursor-pointer"
                       >
                         {loginValidation.isSubmitting ? 'Validando...' : 'Acceder como Dueño'}
@@ -326,6 +344,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                               setLandlordError('');
                               loginValidation.resetForm(DEFAULT_LANDLORD_LOGIN);
                               registerValidation.resetForm(EMPTY_LANDLORD_REGISTER);
+                              challenge.reset();
                               setLandlordMode('register');
                             }}
                             className="font-semibold text-primary underline underline-offset-4 hover:opacity-80 transition cursor-pointer inline-flex items-center min-h-[44px]"
@@ -368,7 +387,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                             type="text"
                             autoComplete="given-name"
                             autoCapitalize="words"
-                            maxLength={50}
+                            maxLength={40}
                             value={registerValidation.values.firstName}
                             onChange={(e) =>
                               registerValidation.handleChange(
@@ -399,7 +418,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                             type="text"
                             autoComplete="family-name"
                             autoCapitalize="words"
-                            maxLength={50}
+                            maxLength={40}
                             value={registerValidation.values.lastName}
                             onChange={(e) =>
                               registerValidation.handleChange(
@@ -493,7 +512,7 @@ export function AuthScreen({ onSuccess, onClose, isModal = false }: AuthScreenPr
                         <PasswordInput
                           id="landlord-register-password"
                           autoComplete="new-password"
-                          maxLength={64}
+                          maxLength={72}
                           value={registerValidation.values.password}
                           onChange={(e) =>
                             registerValidation.handleChange('password', e.target.value)

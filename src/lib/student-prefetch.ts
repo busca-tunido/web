@@ -92,9 +92,7 @@ export async function prefetchStudentTabData(
         if (isApiSuccess(res) && Array.isArray(res.data)) {
           cacheStore.set<CampusAreaDto[]>(key, res.data);
         }
-      } catch {
-        // Ignore background prefetch failures
-      }
+      } catch {}
     }
     return;
   }
@@ -110,9 +108,7 @@ export async function prefetchStudentTabData(
           const list = Array.isArray(res.data) ? res.data : [];
           cacheStore.set<FavoritePensionSummaryDto[]>(key, list);
         }
-      } catch {
-        // Ignore background prefetch failures
-      }
+      } catch {}
     }
     return;
   }
@@ -126,9 +122,7 @@ export async function prefetchStudentTabData(
           const list = Array.isArray(res.data) ? res.data : [];
           cacheStore.set<StayHistoryItem[]>(key, list);
         }
-      } catch {
-        // Ignore background prefetch failures
-      }
+      } catch {}
     }
   }
 }
@@ -158,7 +152,5 @@ export async function prefetchPensionDetail(pensionId: string): Promise<void> {
     if (isApiSuccess(res) && res.data) {
       cacheStore.set<PensionItem>(key, res.data);
     }
-  } catch {
-    // Ignore background prefetch failures
-  }
+  } catch {}
 }

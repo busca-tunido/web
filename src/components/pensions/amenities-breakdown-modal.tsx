@@ -239,9 +239,7 @@ export function AmenitiesBreakdownModal({
           cachedAmenitiesCatalog = sanitized;
           setCatalog(sanitized);
         }
-      } catch {
-        // Fallback to defaults
-      }
+      } catch {}
     };
     void loadAmenities();
     return () => {

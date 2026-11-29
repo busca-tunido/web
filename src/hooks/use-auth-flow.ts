@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { useLoginChallenge } from '@/hooks/use-login-challenge';
 import { isApiSuccess } from '@/lib/api-response';
 import { useAuth } from '@/lib/auth-context';
+import { translateApiError } from '@/lib/error-translator';
 import type { DetectedUniversityDto, RegisterDto } from '@/lib/types';
 import { emailCheckSchema } from '@/lib/validations/auth.schema';
 import { authService } from '@/services/auth.service';
@@ -26,6 +28,7 @@ export type UseAuthFlowReturn = {
   isRegistered: boolean | null;
   isCheckingEmail: boolean;
   isSubmittingLogin: boolean;
+  challenge: ReturnType<typeof useLoginChallenge>;
   isRegisterModalOpen: boolean;
   error: string | null;
   isEduEmail: boolean;
@@ -55,8 +58,9 @@ export function isEducationalEmail(email: string): boolean {
 
 export function useAuthFlow(options: UseAuthFlowOptions = {}): UseAuthFlowReturn {
   const { login, setSession } = useAuth();
-  const [email, setEmailState] = useState(options.initialEmail ?? 'estudiante.demo@uchile.cl');
-  const [password, setPassword] = useState('Password123!');
+  const challenge = useLoginChallenge();
+  const [email, setEmailState] = useState(options.initialEmail ?? '');
+  const [password, setPassword] = useState('');
   const [step, setStep] = useState<AuthFlowStep>('email');
   const [isRegistered, setIsRegistered] = useState<boolean | null>(null);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
@@ -74,11 +78,12 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}): UseAuthFlowReturn
   }, []);
 
   const resetToEmailStep = useCallback(() => {
+    challenge.reset();
     setStep('email');
     setPassword('');
     setDetectedUniversity(null);
     setError(null);
-  }, []);
+  }, [challenge]);
 
   const checkEmail = useCallback(
     async (emailToCheck?: string): Promise<{ exists: boolean } | null> => {
@@ -137,24 +142,23 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}): UseAuthFlowReturn
         event.preventDefault();
       }
       setError(null);
+      if (challenge.required && !challenge.token) return false;
       setIsSubmittingLogin(true);
 
       try {
-        await login(email.trim(), passwordOverride ?? password);
+        await login(email.trim(), passwordOverride ?? password, challenge.token || undefined);
+        challenge.reset();
         options.onLoginSuccess?.();
         return true;
       } catch (err: unknown) {
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : 'Error al autenticar. Verifica las credenciales.';
-        setError(message);
+        challenge.handleFailure(err);
+        setError(translateApiError(err, 'Error al autenticar. Verifica las credenciales.'));
         return false;
       } finally {
         setIsSubmittingLogin(false);
       }
     },
-    [email, password, login, options],
+    [challenge, email, password, login, options],
   );
 
   const registerStudent = useCallback(
@@ -206,6 +210,7 @@ export function useAuthFlow(options: UseAuthFlowOptions = {}): UseAuthFlowReturn
     isRegistered,
     isCheckingEmail,
     isSubmittingLogin,
+    challenge,
     isRegisterModalOpen,
     error,
     isEduEmail,

@@ -506,6 +506,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflicto con el estado actual del recurso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Error interno del servidor",
             "content": {
@@ -621,7 +631,7 @@
                       "example": "2026-11-02T01:00:00.000Z"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/UniversityResponseDto"
+                      "$ref": "#/components/schemas/UniversityDetailResponseDto"
                     }
                   },
                   "required": ["success", "statusCode", "timestamp", "data"]
@@ -737,6 +747,16 @@
           },
           "404": {
             "description": "Recurso no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual del recurso",
             "content": {
               "application/json": {
                 "schema": {
@@ -2443,7 +2463,7 @@
                       "example": "2026-11-02T01:00:00.000Z"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/RoomResponseDto"
+                      "$ref": "#/components/schemas/RoomDetailResponseDto"
                     }
                   },
                   "required": ["success", "statusCode", "timestamp", "data"]
@@ -3343,6 +3363,16 @@
               }
             }
           },
+          "400": {
+            "description": "Solicitud inválida o error de validación de datos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "401": {
             "description": "No autorizado / credenciales ausentes o incorrectas",
             "content": {
@@ -3392,8 +3422,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string",
-              "enum": ["PENDING", "UNDER_REVIEW", "RESOLVED", "DISMISSED"]
+              "$ref": "#/components/schemas/ReportStatus"
             }
           }
         ],
@@ -4419,7 +4448,7 @@
                       "example": "2026-11-02T01:00:00.000Z"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/ProposalResponseDto"
+                      "$ref": "#/components/schemas/ProposalWithDiffResponseDto"
                     }
                   },
                   "required": ["success", "statusCode", "timestamp", "data"]
@@ -4991,15 +5020,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "Image file (JPEG, PNG, WebP, AVIF, HEIF, GIF - max 8MB)"
-                  }
-                },
-                "required": ["file"]
+                "$ref": "#/components/schemas/MultipartImageRequestDto"
               }
             }
           }
@@ -5053,6 +5074,16 @@
               }
             }
           },
+          "413": {
+            "description": "El archivo supera el tamaño máximo permitido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelopeDto"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Demasiadas solicitudes / límite de tasa excedido",
             "content": {
@@ -5086,7 +5117,7 @@
   },
   "info": {
     "title": "BuscaTuNido API",
-    "description": "Backend REST API de BuscaTuNido con arquitectura híbrida PostgreSQL (SQL) + MongoDB Atlas (NoSQL), autenticación JWT/RBAC, rate-limiting y subidas directas WebP S3/R2.",
+    "description": "Backend REST API de **BuscaTuNido** con arquitectura híbrida de persistencia políglota:\n- **PostgreSQL (SQL — Neon)**: `users`, `universities`, `university_email_domains`, `campus_areas`, `user_favorites`, `amenities`, `reports` y `pension_proposals`.\n- **MongoDB Atlas (NoSQL)**: `pensions` (con subdocumentos `rooms`, `images`, `nearbyUniversities` y `location` GeoJSON) y `reviews`.\n\n### Autenticación y Autorización\n- Lectura pública sin token: `/pensions`, `/universities`, `/cities`, `/pensions/:id/reviews`, `/health`.\n- Escritura, favoritos, reseñas, reportes, propuestas y gestión: JWT Bearer (`JwtAuthGuard`) y control de roles RBAC (`STUDENT`, `LANDLORD`, `MODERATOR`, `ADMIN`).\n\n### Formato de Respuesta y Errores\n- Todas las respuestas exitosas usan sobre estándar `{ success, statusCode, data, timestamp }` y errores `{ success: false, statusCode, errorCode, message, path, timestamp }`.\n- Códigos estándar: `400` (validación DTO), `401` (JWT inválido/ausente), `403` (rol/propiedad), `404` (recurso inexistente), `413` (archivo demasiado grande), `409` (conflicto de unicidad), `429` (rate-limit).\n\n### Límites, Cuotas y Seguridad\n- Rate limit global: `120 req/min` por IP (y cuota dedicada para fallback multipart `/uploads/images`).\n- Subida directa S3/R2 (`/uploads/presign` + `/uploads/verify`): máximo `2 MB` WebP principal, `300 KB` miniatura, verificación de magic bytes `RIFF/WEBP`, `12` fotos máx. por pensión, `5` por habitación, `3` por reseña.\n- Seguridad: `Helmet`, CORS restringido, `ValidationPipe` (`whitelist + forbidNonWhitelisted`), validación `IsSafeImageUrl` y hashes `bcrypt`.",
     "version": "1.0",
     "contact": {}
   },
@@ -5101,18 +5132,28 @@
       }
     },
     "schemas": {
+      "DatabaseConnectionStatus": {
+        "type": "string",
+        "enum": ["connected", "disconnected"]
+      },
       "DatabaseStatusesDto": {
         "type": "object",
         "properties": {
           "mongodb": {
-            "type": "string",
-            "enum": ["connected", "disconnected"],
-            "example": "connected"
+            "example": "connected",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseConnectionStatus"
+              }
+            ]
           },
           "postgresql": {
-            "type": "string",
-            "enum": ["connected", "disconnected"],
-            "example": "connected"
+            "example": "connected",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseConnectionStatus"
+              }
+            ]
           }
         },
         "required": ["mongodb", "postgresql"]
@@ -5188,6 +5229,13 @@
                 "$ref": "#/components/schemas/ApiErrorCode"
               }
             ]
+          },
+          "requiresCaptcha": {
+            "type": "boolean"
+          },
+          "retryAfterSeconds": {
+            "type": "number",
+            "minimum": 1
           },
           "errors": {
             "type": "object",
@@ -5576,6 +5624,171 @@
         },
         "required": ["id", "name", "city", "latitude", "longitude", "createdAt", "updatedAt"]
       },
+      "UniversityNearbyPensionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "baseMonthlyPrice": {
+            "type": "number"
+          },
+          "ratingAverage": {
+            "type": "number"
+          },
+          "ratingCount": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "slug", "title", "baseMonthlyPrice", "ratingAverage", "ratingCount"]
+      },
+      "UniversityNearbyPensionEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "baseMonthlyPrice": {
+            "type": "number"
+          },
+          "ratingAverage": {
+            "type": "number"
+          },
+          "ratingCount": {
+            "type": "number"
+          },
+          "pension": {
+            "$ref": "#/components/schemas/UniversityNearbyPensionDto"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "baseMonthlyPrice",
+          "ratingAverage",
+          "ratingCount",
+          "pension"
+        ]
+      },
+      "UniversityDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6659f8c123456789abcdef02"
+          },
+          "name": {
+            "type": "string",
+            "example": "Universidad de Chile"
+          },
+          "shortName": {
+            "type": "string",
+            "nullable": true,
+            "example": "UCh"
+          },
+          "acronym": {
+            "type": "string",
+            "nullable": true,
+            "example": "UCh"
+          },
+          "city": {
+            "type": "string",
+            "example": "Santiago"
+          },
+          "region": {
+            "type": "string",
+            "nullable": true,
+            "example": "Metropolitana"
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Libertador Bernardo O Higgins 1058"
+          },
+          "emailDomain": {
+            "type": "string",
+            "nullable": true,
+            "example": "uchile.cl"
+          },
+          "emailDomains": {
+            "example": ["uchile.cl"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "website": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://uchile.cl"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://example.com/uchile.webp"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://example.com/logo.webp"
+          },
+          "latitude": {
+            "type": "number",
+            "example": -33.4443
+          },
+          "longitude": {
+            "type": "number",
+            "example": -70.6558
+          },
+          "campuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampusAreaResponseDto"
+            }
+          },
+          "_count": {
+            "$ref": "#/components/schemas/UniversityCountDto"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "nearbyPensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversityNearbyPensionEntryDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "latitude",
+          "longitude",
+          "createdAt",
+          "updatedAt",
+          "nearbyPensions"
+        ]
+      },
       "CreateUniversityDto": {
         "type": "object",
         "properties": {
@@ -5840,6 +6053,14 @@
               }
             ]
           },
+          "totalBeds": {
+            "type": "number",
+            "example": 2
+          },
+          "availableBeds": {
+            "type": "number",
+            "example": 1
+          },
           "isAvailable": {
             "type": "boolean",
             "example": true
@@ -5856,7 +6077,16 @@
             }
           }
         },
-        "required": ["id", "title", "type", "monthlyPrice", "hasPrivateBathroom", "isAvailable"]
+        "required": [
+          "id",
+          "title",
+          "type",
+          "monthlyPrice",
+          "hasPrivateBathroom",
+          "totalBeds",
+          "availableBeds",
+          "isAvailable"
+        ]
       },
       "PensionCountDto": {
         "type": "object",
@@ -6319,6 +6549,10 @@
         },
         "required": ["id", "name", "pensionsCount", "latitude", "longitude"]
       },
+      "AmenityCategory": {
+        "type": "string",
+        "enum": ["BASIC_UTILITY", "ROOM_FEATURE", "COMMON_AREA", "STUDY_WORK", "SAFETY_SECURITY"]
+      },
       "PensionAmenityCatalogItemDto": {
         "type": "object",
         "properties": {
@@ -6331,15 +6565,12 @@
             "example": "Wi-Fi fibra óptica alta velocidad"
           },
           "category": {
-            "type": "string",
-            "enum": [
-              "BASIC_UTILITY",
-              "ROOM_FEATURE",
-              "COMMON_AREA",
-              "STUDY_WORK",
-              "SAFETY_SECURITY"
-            ],
-            "example": "BASIC_UTILITY"
+            "example": "BASIC_UTILITY",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AmenityCategory"
+              }
+            ]
           },
           "iconKey": {
             "type": "string",
@@ -6774,6 +7005,11 @@
             "format": "date-time",
             "type": "string",
             "example": "2026-03-01T00:00:00.000Z"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -6788,7 +7024,158 @@
           "isAvailable",
           "images",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "RoomPensionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "landlordId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["id", "title", "slug", "city", "landlordId"]
+      },
+      "RoomDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "room-123"
+          },
+          "pensionId": {
+            "type": "string",
+            "example": "6659f8c123456789abcdef01"
+          },
+          "roomNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "101"
+          },
+          "title": {
+            "type": "string",
+            "example": "Habitación Individual Luminosa"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Habitación Individual Luminosa"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Pieza amoblada con clóset y escritorio."
+          },
+          "type": {
+            "example": "SINGLE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoomType"
+              }
+            ]
+          },
+          "monthlyPrice": {
+            "type": "number",
+            "example": 250000
+          },
+          "priceMonthlyClp": {
+            "type": "number",
+            "example": 250000
+          },
+          "deposit": {
+            "type": "number",
+            "nullable": true,
+            "example": 100000
+          },
+          "hasPrivateBathroom": {
+            "type": "boolean",
+            "example": false
+          },
+          "bathType": {
+            "example": "PRIVATE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BathType"
+              }
+            ]
+          },
+          "totalBeds": {
+            "type": "number",
+            "example": 1
+          },
+          "availableBeds": {
+            "type": "number",
+            "example": 1
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "example": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true,
+            "default": true
+          },
+          "availableFrom": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-03-01"
+          },
+          "images": {
+            "example": ["https://example.com/room1.jpg"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "pension": {
+            "$ref": "#/components/schemas/RoomPensionSummaryDto"
+          }
+        },
+        "required": [
+          "id",
+          "pensionId",
+          "title",
+          "type",
+          "monthlyPrice",
+          "hasPrivateBathroom",
+          "totalBeds",
+          "availableBeds",
+          "isAvailable",
+          "images",
+          "createdAt",
+          "updatedAt",
+          "deletedAt",
+          "pension"
         ]
       },
       "CreateRoomDto": {
@@ -7670,7 +8057,13 @@
             "example": "Se contactó al dueño y se corrigió."
           },
           "pension": {
-            "$ref": "#/components/schemas/ReportPensionSummaryDto"
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportPensionSummaryDto"
+              }
+            ]
           },
           "user": {
             "$ref": "#/components/schemas/ReportUserSummaryDto"
@@ -7684,6 +8077,11 @@
             "format": "date-time",
             "type": "string",
             "example": "2026-03-01T00:00:00.000Z"
+          },
+          "deletedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -7694,7 +8092,8 @@
           "description",
           "status",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "deletedAt"
         ]
       },
       "CreateReportDto": {
@@ -7734,6 +8133,7 @@
           },
           "resolutionNotes": {
             "type": "string",
+            "maxLength": 1000,
             "example": "Se contactó al arrendador y se corrigió el precio publicado."
           }
         }
@@ -7937,6 +8337,11 @@
               "baseMonthlyPrice": 280000
             }
           },
+          "appliedChanges": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
           "submissionNotes": {
             "type": "string",
             "nullable": true,
@@ -7964,10 +8369,14 @@
             "type": "string",
             "example": "2026-03-01T00:00:00.000Z"
           },
-          "updatedAt": {
+          "reviewedAt": {
             "format": "date-time",
             "type": "string",
-            "example": "2026-03-01T00:00:00.000Z"
+            "nullable": true
+          },
+          "reviewedById": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -7977,10 +8386,101 @@
           "type",
           "status",
           "proposedChanges",
-          "submittedBy",
+          "appliedChanges",
           "createdAt",
-          "updatedAt"
+          "reviewedAt",
+          "reviewedById"
         ]
+      },
+      "ProposalChangesDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Residencia San Joaquín",
+            "minLength": 3,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "example": "Excelente pensión cerca de campus San Joaquín",
+            "maxLength": 1500
+          },
+          "address": {
+            "type": "string",
+            "example": "Av. Vicuña Mackenna 4860",
+            "maxLength": 120
+          },
+          "city": {
+            "type": "string",
+            "example": "Santiago",
+            "maxLength": 60
+          },
+          "neighborhood": {
+            "type": "string",
+            "example": "San Joaquín",
+            "maxLength": 60
+          },
+          "baseMonthlyPrice": {
+            "type": "number",
+            "example": 250000,
+            "minimum": 0,
+            "maximum": 2000000
+          },
+          "deposit": {
+            "type": "number",
+            "example": 250000,
+            "minimum": 0,
+            "maximum": 1500000
+          },
+          "curfewTime": {
+            "type": "string",
+            "example": "23:00"
+          },
+          "quietHoursStart": {
+            "type": "string",
+            "example": "23:00"
+          },
+          "quietHoursEnd": {
+            "type": "string",
+            "example": "07:00"
+          },
+          "waterIncluded": {
+            "type": "boolean"
+          },
+          "electricityIncluded": {
+            "type": "boolean"
+          },
+          "gasIncluded": {
+            "type": "boolean"
+          },
+          "internetIncluded": {
+            "type": "boolean"
+          },
+          "guestsAllowed": {
+            "type": "boolean"
+          },
+          "petsAllowed": {
+            "type": "boolean"
+          },
+          "smokingAllowed": {
+            "type": "boolean"
+          },
+          "amenitiesToAdd": {
+            "example": ["sala-estudio"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "amenitiesToRemove": {
+            "example": ["lavanderia"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "CreateProposalDto": {
         "type": "object",
@@ -7994,15 +8494,18 @@
             ]
           },
           "proposedChanges": {
-            "type": "object",
-            "additionalProperties": true,
             "example": {
               "curfewTime": "23:30",
               "quietHoursStart": "22:00",
               "amenitiesToAdd": ["sala-estudio"],
               "amenitiesToRemove": []
             },
-            "description": "Object with proposed field corrections or amenities diff"
+            "description": "Object with proposed field corrections or amenities diff",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalChangesDto"
+              }
+            ]
           },
           "submissionNotes": {
             "type": "string",
@@ -8012,13 +8515,134 @@
         },
         "required": ["type", "proposedChanges"]
       },
+      "ProposalPensionContextDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "address", "city"]
+      },
+      "ModerationProposalResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "prop-123"
+          },
+          "pensionId": {
+            "type": "string",
+            "example": "6659f8c123456789abcdef01"
+          },
+          "submittedById": {
+            "type": "string",
+            "example": "6659f8c123456789abcdef02"
+          },
+          "type": {
+            "example": "BASIC_INFO",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalType"
+              }
+            ]
+          },
+          "status": {
+            "example": "PENDING",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalStatus"
+              }
+            ]
+          },
+          "proposedChanges": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "baseMonthlyPrice": 280000
+            }
+          },
+          "appliedChanges": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "submissionNotes": {
+            "type": "string",
+            "nullable": true,
+            "example": "El dueño actualizó los precios."
+          },
+          "reviewNotes": {
+            "type": "string",
+            "nullable": true,
+            "example": "Verificado con el propietario."
+          },
+          "submittedBy": {
+            "$ref": "#/components/schemas/ProposalUserDto"
+          },
+          "reviewedBy": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalUserDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-03-01T00:00:00.000Z"
+          },
+          "reviewedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "reviewedById": {
+            "type": "string",
+            "nullable": true
+          },
+          "pension": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalPensionContextDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "pensionId",
+          "submittedById",
+          "type",
+          "status",
+          "proposedChanges",
+          "appliedChanges",
+          "createdAt",
+          "reviewedAt",
+          "reviewedById",
+          "pension"
+        ]
+      },
       "PaginatedProposalsResponseDto": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ProposalResponseDto"
+              "$ref": "#/components/schemas/ModerationProposalResponseDto"
             }
           },
           "pagination": {
@@ -8047,6 +8671,35 @@
         },
         "required": ["items", "pagination", "total", "page", "limit", "totalPages"]
       },
+      "ProposalFieldDiffDto": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "object",
+            "description": "Current value of the field, or null when absent."
+          },
+          "proposed": {
+            "type": "object",
+            "description": "Proposed value of the field."
+          }
+        },
+        "required": ["current", "proposed"]
+      },
+      "ProposalWithDiffResponseDto": {
+        "type": "object",
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/ModerationProposalResponseDto"
+          },
+          "diff": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProposalFieldDiffDto"
+            }
+          }
+        },
+        "required": ["proposal", "diff"]
+      },
       "ReviewAction": {
         "type": "string",
         "enum": ["APPROVE", "REJECT", "MODIFY_AND_APPROVE"]
@@ -8064,14 +8717,20 @@
           },
           "reviewNotes": {
             "type": "string",
-            "example": "Cambios validados telefónicamente."
+            "example": "Cambios validados telefónicamente.",
+            "description": "Required when action is REJECT",
+            "maxLength": 1000
           },
           "modifiedChanges": {
-            "type": "object",
             "example": {
               "curfewTime": "23:30"
             },
-            "description": "Subset or override of changes to apply when action is MODIFY_AND_APPROVE"
+            "description": "Subset or override of changes to apply when action is MODIFY_AND_APPROVE",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalChangesDto"
+              }
+            ]
           }
         },
         "required": ["action"]
@@ -8258,6 +8917,17 @@
           }
         },
         "required": ["fileId"]
+      },
+      "MultipartImageRequestDto": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Image file (JPEG, PNG, WebP, AVIF, HEIF, GIF; max 8 MB)"
+          }
+        },
+        "required": ["file"]
       }
     }
   }

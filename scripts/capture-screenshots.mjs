@@ -98,54 +98,31 @@ async function getPageWsUrl(port) {
 }
 
 async function captureScreen(cdp, baseUrl, theme, targetPath) {
-  await cdp.send('Page.navigate', { url: baseUrl });
+  await cdp.send('Page.navigate', { url: new URL('/map', baseUrl).href });
   await wait(1000);
 
   await cdp.send('Runtime.evaluate', {
     expression: `
-      localStorage.setItem('tunido_user', JSON.stringify({
-        id: 'usr-student-1',
-        email: 'camilavalenzuela@uchile.cl',
-        firstName: 'Camila',
-        lastName: 'Valenzuela',
-        role: 'STUDENT',
-        universityName: 'Universidad de Chile',
-        isForeignStudent: true,
-        avatarUrl: 'https://br-gentle-butterfly-aevuizs0.storage.c-2.us-east-2.aws.neon.tech/uploads/v1/shared/avatars/avatar-student-female.webp'
-      }));
-      localStorage.setItem('tunido_token', 'demo-token');
-      localStorage.setItem('tunido_favs', JSON.stringify(['pen-1', 'pen-2', 'pen-3', 'pen-4']));
-      localStorage.setItem('tunido_theme', '${theme}');
+      localStorage.setItem('tunido_theme', ${JSON.stringify(theme)});
       location.reload();
     `,
   });
 
   await wait(1500);
 
-  await cdp.send('Runtime.evaluate', {
+  const mapState = await cdp.send('Runtime.evaluate', {
     awaitPromise: true,
+    returnByValue: true,
     expression: `
       (async () => {
         const style = document.createElement('style');
         style.innerHTML = 'nextjs-portal, #__next-build-watcher, [data-nextjs-toast] { display: none !important; }';
         document.head.appendChild(style);
 
-        for (let i = 0; i < 50; i++) {
-          const santiagoBtn = Array.from(document.querySelectorAll('button')).find(
-            (b) => b.textContent?.includes('Santiago') && b.textContent?.includes('pensiones')
-          );
-          if (santiagoBtn) {
-            santiagoBtn.click();
-          } else {
-            const mapTab = document.querySelector('#nav-tab-map');
-            if (mapTab) mapTab.click();
-          }
-
+        for (let i = 0; i < 50 && !document.querySelector('.leaflet-container'); i++) {
           await new Promise((r) => setTimeout(r, 400));
-          if (document.querySelector('.leaflet-container')) {
-            break;
-          }
         }
+        if (!document.querySelector('.leaflet-container')) return false;
 
         for (let i = 0; i < 30; i++) {
           const verListaBtn = Array.from(document.querySelectorAll('button')).find((b) =>
@@ -166,18 +143,20 @@ async function captureScreen(cdp, baseUrl, theme, targetPath) {
         }
 
         for (let i = 0; i < 20; i++) {
-          const targetPin = Array.from(document.querySelectorAll('.leaflet-marker-icon')).find(
-            (el) => el.textContent?.includes('279.600')
-          );
+          const targetPin = document.querySelector('.leaflet-marker-icon[role="button"]');
           if (targetPin) {
             targetPin.click();
             break;
           }
           await new Promise((r) => setTimeout(r, 300));
         }
+        return true;
       })()
     `,
   });
+  if (mapState.result.value !== true) {
+    throw new Error('The public map did not load. Start the web app and its configured API.');
+  }
 
   await wait(3500);
 
