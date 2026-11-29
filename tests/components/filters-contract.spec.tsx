@@ -60,6 +60,8 @@ const samplePension: PensionItem = {
       monthlyPrice: 135000,
       isActive: true,
       hasPrivateBathroom: true,
+      totalBeds: 1,
+      availableBeds: 1,
       isAvailable: true,
     },
   ],

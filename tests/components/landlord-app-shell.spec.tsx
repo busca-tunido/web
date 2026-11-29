@@ -105,6 +105,7 @@ const sampleRoom: RoomDto = {
   images: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  deletedAt: null,
 };
 
 const samplePension: PensionItem = {
@@ -145,6 +146,8 @@ const samplePension: PensionItem = {
       monthlyPrice: 240000,
       hasPrivateBathroom: true,
       bathType: 'PRIVATE',
+      totalBeds: 1,
+      availableBeds: 1,
       isAvailable: true,
       isActive: true,
       images: [],
@@ -166,6 +169,7 @@ const sampleProposal: ProposalDto = {
   type: 'BASIC_INFO',
   status: 'PENDING',
   proposedChanges: { baseMonthlyPrice: 250000 },
+  appliedChanges: null,
   submissionNotes: 'Actualización de tarifa vigente',
   submittedBy: {
     id: 'stu-1',
@@ -173,7 +177,8 @@ const sampleProposal: ProposalDto = {
     lastName: 'Pérez',
   },
   createdAt: '2026-03-01T12:00:00.000Z',
-  updatedAt: '2026-03-01T12:00:00.000Z',
+  reviewedAt: null,
+  reviewedById: null,
 };
 
 describe('LandlordAppShell SPA navigation, hydration, and caching', () => {
