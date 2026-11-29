@@ -39,8 +39,6 @@ export const flagReportSchema = z.object({
 type PensionFilterQuery = NonNullable<paths['/pensions']['get']['parameters']['query']>;
 export const pensionFilterSchema = z.object({
   search: z.string().trim().max(100).optional(),
-  city: z.string().trim().max(60).optional(),
-  neighborhood: z.string().trim().max(60).optional(),
   universityId: z.cuid('ID de universidad inválido').optional(),
   minPrice: z.number().min(0).max(2_000_000).optional(),
   maxPrice: z.number().min(0).max(2_000_000).optional(),

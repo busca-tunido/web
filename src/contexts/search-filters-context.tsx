@@ -9,7 +9,6 @@ export type SearchFiltersContextType = {
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
   activeFilterCount: number;
-  clearCity: () => void;
 };
 
 export type SearchFiltersProviderProps = {
@@ -30,12 +29,10 @@ export function SearchFiltersProvider({ children, initialFilters }: SearchFilter
     if (initialFilters || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const uni = params.get('uni');
-    const city = params.get('city');
-    if (uni || city) {
+    if (uni) {
       setFilters((prev) => ({
         ...prev,
         query: uni || prev.query,
-        city: city || prev.city,
       }));
     }
   }, [initialFilters]);
@@ -44,14 +41,7 @@ export function SearchFiltersProvider({ children, initialFilters }: SearchFilter
     setFilters(DEFAULT_FILTERS);
   }, []);
 
-  const clearCity = useCallback(() => {
-    setFilters((prev) => ({ ...prev, city: undefined }));
-  }, []);
-
-  const activeFilterCount = useMemo(
-    () => countActiveFilters(filters, { includeCity: true }),
-    [filters],
-  );
+  const activeFilterCount = useMemo(() => countActiveFilters(filters), [filters]);
 
   const value = useMemo<SearchFiltersContextType>(
     () => ({
@@ -59,9 +49,8 @@ export function SearchFiltersProvider({ children, initialFilters }: SearchFilter
       setFilters,
       resetFilters,
       activeFilterCount,
-      clearCity,
     }),
-    [filters, resetFilters, activeFilterCount, clearCity],
+    [filters, resetFilters, activeFilterCount],
   );
 
   return <SearchFiltersContext.Provider value={value}>{children}</SearchFiltersContext.Provider>;

@@ -1,11 +1,10 @@
 'use client';
 
-import { Filter, LogOut, MapPin, User as UserIcon, X } from 'lucide-react';
+import { Filter, LogOut, User as UserIcon, X } from 'lucide-react';
 import { m } from 'motion/react';
 import Image from 'next/image';
 import { type ComponentType, type Ref, useMemo } from 'react';
 import type { AnimatedIconHandle, AnimatedIconProps } from '@/components/ui/animated-icon.types';
-import { Badge } from '@/components/ui/badge';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { CompassIcon } from '@/components/ui/compass';
@@ -94,8 +93,6 @@ type DesktopNavbarProps = {
   filters: SearchFilters;
   onFilterChange: (filters: SearchFilters) => void;
   onOpenFilterModal: () => void;
-  selectedCityName?: string;
-  onClearCity?: () => void;
   onResetFilters?: () => void;
   onOpenAuthModal?: () => void;
 };
@@ -106,8 +103,6 @@ export function DesktopNavbar({
   filters,
   onFilterChange,
   onOpenFilterModal,
-  selectedCityName,
-  onClearCity,
   onResetFilters,
   onOpenAuthModal,
 }: DesktopNavbarProps) {
@@ -117,11 +112,9 @@ export function DesktopNavbar({
   const activeFiltersCount = useMemo(
     () =>
       countActiveFilters(filters, {
-        includeCity: true,
-        selectedCityName,
         includeSort: true,
       }),
-    [filters, selectedCityName],
+    [filters],
   );
 
   const sortedChips = useMemo(() => getSortedFilterChips(filters), [filters]);
@@ -173,7 +166,6 @@ export function DesktopNavbar({
                 onPreload={() =>
                   preloadStudentTab(item.id, {
                     isAuthenticated,
-                    city: selectedCityName ?? filters.city,
                   })
                 }
                 onSelect={() => {
@@ -231,26 +223,6 @@ export function DesktopNavbar({
               </button>
             </div>
           </div>
-
-          {selectedCityName && (
-            <Badge
-              variant="secondary"
-              className="flex items-center gap-1 border border-primary/30 bg-primary/10 text-primary px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0"
-            >
-              <MapPin className="h-3 w-3" />
-              <span>{selectedCityName}</span>
-              {onClearCity && (
-                <button
-                  type="button"
-                  onClick={onClearCity}
-                  className="ml-0.5 hover:opacity-75 cursor-pointer"
-                  aria-label="Quitar ciudad"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </Badge>
-          )}
         </div>
 
         <div className="flex items-center justify-end gap-2 shrink-0 w-[180px] lg:w-[220px]">

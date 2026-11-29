@@ -198,7 +198,6 @@ describe('useStudentPensionsFeed', () => {
         useStudentPensionsFeed({
           filters: {
             query: 'Bellavista',
-            city: 'Santiago',
             universityId: 'u1',
             minPriceClp: 200000,
             maxPriceClp: 400000,
@@ -215,7 +214,6 @@ describe('useStudentPensionsFeed', () => {
 
       expect(pensionsSpy).toHaveBeenCalledWith(
         expect.objectContaining({
-          city: 'Santiago',
           universityId: 'u1',
           search: 'Bellavista',
           minPrice: 200000,
@@ -237,7 +235,7 @@ describe('useStudentPensionsFeed', () => {
         .mockResolvedValue(createSuccess(mockPaginated([MOCK_TEST_PENSION_DTO], 1, false)));
 
       const firstHook = renderHook(() =>
-        useStudentPensionsFeed({ filters: { query: '', city: 'Santiago' } }),
+        useStudentPensionsFeed({ filters: { query: 'Santiago' } }),
       );
 
       await waitFor(() => {
@@ -247,7 +245,7 @@ describe('useStudentPensionsFeed', () => {
       firstHook.unmount();
 
       const secondHook = renderHook(() =>
-        useStudentPensionsFeed({ filters: { query: '', city: 'Santiago' } }),
+        useStudentPensionsFeed({ filters: { query: 'Santiago' } }),
       );
 
       expect(secondHook.result.current.isLoadingPensions).toBe(false);
@@ -386,7 +384,7 @@ describe('useStudentPensionsFeed', () => {
       expect(result.current.pensions).toHaveLength(1);
     });
 
-    it('skips redundant initial pensions fetch when SSR city and geo match hydrated data', async () => {
+    it('skips redundant initial pensions fetch when SSR geo matches hydrated data', async () => {
       const citiesSpy = vi.spyOn(locationsService, 'fetchCities');
       const unisSpy = vi.spyOn(locationsService, 'fetchUniversities');
       const pensionsSpy = vi
@@ -394,9 +392,9 @@ describe('useStudentPensionsFeed', () => {
         .mockResolvedValue(createSuccess(mockPaginated([], 0, false)));
 
       const { result, rerender } = renderHook(
-        ({ city }: { city: string }) =>
+        ({ query }: { query: string }) =>
           useStudentPensionsFeed({
-            filters: { query: '', city },
+            filters: { query },
             userLocation: { latitude: -33.4489, longitude: -70.6693 },
             initialCities: MOCK_TEST_CITIES,
             initialUniversities: MOCK_TEST_UNIVERSITIES,
@@ -412,7 +410,7 @@ describe('useStudentPensionsFeed', () => {
             initialCity: 'Santiago',
             initialGeo: { latitude: -33.4489, longitude: -70.6693 },
           }),
-        { initialProps: { city: 'Santiago' } },
+        { initialProps: { query: '' } },
       );
 
       expect(result.current.isLoadingMetadata).toBe(false);
@@ -421,11 +419,11 @@ describe('useStudentPensionsFeed', () => {
       expect(unisSpy).not.toHaveBeenCalled();
       expect(pensionsSpy).not.toHaveBeenCalled();
 
-      rerender({ city: 'Viña del Mar' });
+      rerender({ query: 'Viña del Mar' });
 
       await waitFor(() => {
         expect(pensionsSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ city: 'Viña del Mar' }),
+          expect.objectContaining({ search: 'Viña del Mar' }),
         );
       });
     });

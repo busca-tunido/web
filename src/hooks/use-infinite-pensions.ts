@@ -44,8 +44,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
   const isMountedRef = useRef<boolean>(true);
   const activeRequestIdRef = useRef<number>(0);
 
-  const city = filters?.city;
-  const neighborhood = filters?.neighborhood;
   const universityId = filters?.universityId;
   const query = filters?.query;
   const minPriceClp = filters?.minPriceClp;
@@ -76,8 +74,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     try {
       const parsedAmenities = amenitiesKey ? amenitiesKey.split(',') : undefined;
       const res = await fetchPaginatedPensions({
-        city,
-        neighborhood,
         universityId,
         query: query ?? '',
         minPriceClp,
@@ -132,7 +128,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     }
   }, [
     amenitiesKey,
-    city,
     effectiveSortBy,
     electricityIncluded,
     gasIncluded,
@@ -151,7 +146,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     minLat,
     minLng,
     minPriceClp,
-    neighborhood,
     noCurfew,
     onlyAvailable,
     petsAllowed,
@@ -178,8 +172,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     try {
       const parsedAmenities = amenitiesKey ? amenitiesKey.split(',') : undefined;
       const res = await fetchPaginatedPensions({
-        city,
-        neighborhood,
         universityId,
         query: query ?? '',
         minPriceClp,
@@ -240,7 +232,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     }
   }, [
     amenitiesKey,
-    city,
     effectiveSortBy,
     electricityIncluded,
     gasIncluded,
@@ -262,7 +253,6 @@ export function useInfinitePensions(options?: UseInfinitePensionsOptions) {
     minLat,
     minLng,
     minPriceClp,
-    neighborhood,
     noCurfew,
     onlyAvailable,
     page,

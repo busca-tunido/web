@@ -138,7 +138,6 @@ describe('Guest Incentive Screens', () => {
     const handleOpenAuth = vi.fn();
     const mockFilters: SearchFilters = {
       query: '',
-      city: '',
       hasPrivateBathroom: false,
       includesMeals: false,
     };

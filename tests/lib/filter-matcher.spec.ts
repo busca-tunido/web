@@ -67,12 +67,6 @@ describe('matchesSearchFilters', () => {
     expect(matchesSearchFilters(basePension, { query: 'Concepcion' })).toBe(false);
   });
 
-  it('filters correctly by city', () => {
-    expect(matchesSearchFilters(basePension, { query: '', city: 'Santiago' })).toBe(true);
-    expect(matchesSearchFilters(basePension, { query: '', city: 'santiago' })).toBe(true);
-    expect(matchesSearchFilters(basePension, { query: '', city: 'Valparaíso' })).toBe(false);
-  });
-
   it('filters correctly by price range', () => {
     expect(
       matchesSearchFilters(basePension, { query: '', minPriceClp: 200000, maxPriceClp: 300000 }),

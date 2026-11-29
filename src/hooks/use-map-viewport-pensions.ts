@@ -24,7 +24,6 @@ export function useMapViewportPensions(options: {
   isAreaLoading: boolean;
   handleMapMoveEnd: (bounds: MapBoundsLike, moveOptions?: { immediate?: boolean }) => void;
   fetchPensionsAroundLocation: (lat: number, lng: number, radiusKm?: number) => Promise<void>;
-  fetchPensionsForCity: (cityName: string) => Promise<void>;
   fetchViewportPensions: (bounds: MapBoundsLike) => Promise<void>;
 } {
   const { initialPensions, activePensionId, filters } = options;
@@ -101,8 +100,6 @@ export function useMapViewportPensions(options: {
   );
 
   const filterQuery = filters?.query || undefined;
-  const filterCity = filters?.city;
-  const filterNeighborhood = filters?.neighborhood;
   const filterUni = filters?.universityId;
   const filterMinPrice = filters?.minPriceClp;
   const filterMaxPrice = filters?.maxPriceClp;
@@ -144,8 +141,6 @@ export function useMapViewportPensions(options: {
           maxLat: bounds.getNorth(),
           minLng: bounds.getWest(),
           maxLng: bounds.getEast(),
-          city: filterCity,
-          neighborhood: filterNeighborhood,
           universityId: filterUni,
           search: filterQuery,
           minPrice: filterMinPrice,
@@ -184,7 +179,6 @@ export function useMapViewportPensions(options: {
     [
       applyServerPensionList,
       filterAmenitiesKey,
-      filterCity,
       filterElectricityIncluded,
       filterGasIncluded,
       filterGender,
@@ -195,7 +189,6 @@ export function useMapViewportPensions(options: {
       filterMaxPrice,
       filterMinBeds,
       filterMinPrice,
-      filterNeighborhood,
       filterNoCurfew,
       filterOnlyAvailable,
       filterPetsAllowed,
@@ -224,8 +217,6 @@ export function useMapViewportPensions(options: {
           latitude: lat,
           longitude: lng,
           radiusKm,
-          city: filterCity,
-          neighborhood: filterNeighborhood,
           universityId: filterUni,
           search: filterQuery,
           minPrice: filterMinPrice,
@@ -264,7 +255,6 @@ export function useMapViewportPensions(options: {
     [
       applyServerPensionList,
       filterAmenitiesKey,
-      filterCity,
       filterElectricityIncluded,
       filterGasIncluded,
       filterGender,
@@ -275,86 +265,6 @@ export function useMapViewportPensions(options: {
       filterMaxPrice,
       filterMinBeds,
       filterMinPrice,
-      filterNeighborhood,
-      filterNoCurfew,
-      filterOnlyAvailable,
-      filterPetsAllowed,
-      filterQuery,
-      filterRatingTier,
-      filterRoomType,
-      filterSmokingAllowed,
-      filterSortBy,
-      filterUni,
-      filterWaterIncluded,
-    ],
-  );
-
-  const fetchPensionsForCity = useCallback(
-    async (cityName: string): Promise<void> => {
-      if (moveEndTimeoutRef.current) {
-        clearTimeout(moveEndTimeoutRef.current);
-        moveEndTimeoutRef.current = null;
-      }
-      setIsAreaLoading(true);
-      const requestId = ++activeRequestIdRef.current;
-      const parsedAmenities = filterAmenitiesKey ? filterAmenitiesKey.split(',') : undefined;
-
-      try {
-        const res = await pensionsService.fetchPaginatedPensions({
-          city: cityName,
-          neighborhood: filterNeighborhood,
-          universityId: filterUni,
-          search: filterQuery,
-          minPrice: filterMinPrice,
-          maxPrice: filterMaxPrice,
-          genderPreference: filterGender,
-          roomType: filterRoomType,
-          hasPrivateBathroom: filterHasPrivateBath,
-          includesMeals: filterIncludesMeals,
-          amenities: parsedAmenities,
-          minBeds: filterMinBeds,
-          onlyAvailable: filterOnlyAvailable,
-          internetIncluded: filterInternetIncluded,
-          petsAllowed: filterPetsAllowed,
-          guestsAllowed: filterGuestsAllowed,
-          smokingAllowed: filterSmokingAllowed,
-          noCurfew: filterNoCurfew,
-          waterIncluded: filterWaterIncluded,
-          electricityIncluded: filterElectricityIncluded,
-          gasIncluded: filterGasIncluded,
-          sortBy: filterSortBy,
-          ratingTier: filterRatingTier,
-          view: 'map',
-          limit: 50,
-        });
-
-        if (requestId === activeRequestIdRef.current && isMountedRef.current && isApiSuccess(res)) {
-          applyServerPensionList(res.data.items, {
-            ...(filtersRef.current ?? { query: '' }),
-            city: cityName,
-          });
-        }
-      } catch {
-      } finally {
-        if (requestId === activeRequestIdRef.current && isMountedRef.current) {
-          setIsAreaLoading(false);
-        }
-      }
-    },
-    [
-      applyServerPensionList,
-      filterAmenitiesKey,
-      filterElectricityIncluded,
-      filterGasIncluded,
-      filterGender,
-      filterGuestsAllowed,
-      filterHasPrivateBath,
-      filterIncludesMeals,
-      filterInternetIncluded,
-      filterMaxPrice,
-      filterMinBeds,
-      filterMinPrice,
-      filterNeighborhood,
       filterNoCurfew,
       filterOnlyAvailable,
       filterPetsAllowed,
@@ -399,7 +309,6 @@ export function useMapViewportPensions(options: {
     isAreaLoading,
     handleMapMoveEnd,
     fetchPensionsAroundLocation,
-    fetchPensionsForCity,
     fetchViewportPensions,
   };
 }

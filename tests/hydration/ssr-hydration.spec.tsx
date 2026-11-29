@@ -92,7 +92,7 @@ function SearchAndNavProbe() {
   const nav = useUrlNavigationState();
   return (
     <div data-testid="url-probe">
-      {nav.tab}:{filters.city ?? ''}:{filters.query}
+      {nav.tab}:{nav.city ?? ''}:{filters.query}
     </div>
   );
 }

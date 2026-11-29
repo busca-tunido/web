@@ -881,26 +881,6 @@
         "operationId": "PensionsController_findAll",
         "parameters": [
           {
-            "name": "city",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maxLength": 60,
-              "example": "Santiago",
-              "type": "string"
-            }
-          },
-          {
-            "name": "neighborhood",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maxLength": 60,
-              "example": "San Joaquín",
-              "type": "string"
-            }
-          },
-          {
             "name": "minPrice",
             "required": false,
             "in": "query",
@@ -1352,26 +1332,6 @@
       "get": {
         "operationId": "PensionsController_getPriceHistogram",
         "parameters": [
-          {
-            "name": "city",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maxLength": 60,
-              "example": "Santiago",
-              "type": "string"
-            }
-          },
-          {
-            "name": "neighborhood",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "maxLength": 60,
-              "example": "San Joaquín",
-              "type": "string"
-            }
-          },
           {
             "name": "minPrice",
             "required": false,

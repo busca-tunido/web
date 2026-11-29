@@ -149,8 +149,6 @@ export const RECOMMENDED_FILTER_CHIPS: readonly FilterChipItem[] = [
 export function countActiveFilters(
   filters: SearchFilters,
   options?: {
-    includeCity?: boolean;
-    selectedCityName?: string;
     includeSort?: boolean;
   },
 ): number {
@@ -172,8 +170,6 @@ export function countActiveFilters(
   if (filters.amenities && filters.amenities.length > 0) count += filters.amenities.length;
   if (filters.genderPreference && filters.genderPreference !== 'ALL') count += 1;
   if (filters.ratingTier) count += 1;
-  if (filters.neighborhood?.trim()) count += 1;
-  if (options?.includeCity && (options.selectedCityName ?? filters.city)) count += 1;
   if (options?.includeSort && filters.sortBy && filters.sortBy !== 'relevance') count += 1;
   return count;
 }

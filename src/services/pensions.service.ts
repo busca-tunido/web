@@ -47,7 +47,6 @@ function toBackendQueryParams(
     waterIncluded,
     electricityIncluded,
     gasIncluded,
-    neighborhood,
     ...rest
   } = params;
   const gp =
@@ -57,13 +56,11 @@ function toBackendQueryParams(
         ? 'ANY'
         : genderPreference;
   const searchVal = (rest.search ?? query)?.trim() || undefined;
-  const neighborhoodVal = neighborhood?.trim() || undefined;
   const amenitiesVal = amenities && amenities.length > 0 ? [...amenities] : undefined;
 
   return {
     ...rest,
     search: searchVal,
-    neighborhood: neighborhoodVal,
     genderPreference: gp,
     minPrice: minPrice ?? minPriceClp,
     maxPrice: maxPrice ?? maxPriceClp,
