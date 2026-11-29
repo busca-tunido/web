@@ -1,63 +1,66 @@
 import { headers } from 'next/headers';
 import type { InitialPrefetchData } from '@/components/shells/role-router';
 import { env } from '@/env';
-import { getCityImageUrl, getUniversityImageUrl } from '@/lib/location-images';
+import type { paths } from '@/lib/api-schema';
 import { extractServerGeoLocation } from '@/lib/server-geo';
 import type { CityInfo, PensionItem, UniversityInfo } from '@/lib/types';
-
-function getApiBaseUrl(): string {
-  return env.API_INTERNAL_URL.replace(/\/+$/, '');
-}
+import { mapCityDto } from '@/services/locations.service';
+import { mapUniversityDto } from '@/services/universities.service';
 
 type InitialPensionsFetchResult = {
   items: PensionItem[];
   total?: number;
 };
 
+type PensionDetailEnvelope =
+  paths['/pensions/{idOrSlug}']['get']['responses'][200]['content']['application/json'];
+type PensionsEnvelope = paths['/pensions']['get']['responses'][200]['content']['application/json'];
+type CitiesEnvelope = paths['/cities']['get']['responses'][200]['content']['application/json'];
+type UniversitiesEnvelope =
+  paths['/universities']['get']['responses'][200]['content']['application/json'];
+
+function getApiBaseUrl(): string {
+  return env.API_INTERNAL_URL.replace(/\/+$/, '');
+}
+
+export async function fetchPublicPensionDetail(idOrSlug: string): Promise<PensionItem | null> {
+  const response = await fetch(`${getApiBaseUrl()}/pensions/${encodeURIComponent(idOrSlug)}`, {
+    next: { revalidate: 60 },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`No se pudo obtener la pensión (${response.status}).`);
+  }
+  const { data } = (await response.json()) as PensionDetailEnvelope;
+  return data;
+}
+
 export async function fetchInitialPensions(
   baseUrl: string,
-  options?: { city?: string; limit?: number },
+  options?: { city?: string; limit?: number; page?: number },
 ): Promise<InitialPensionsFetchResult> {
   try {
-    const limit = options?.limit ?? 12;
-    const cityQuery = options?.city ? `&city=${encodeURIComponent(options.city)}` : '';
-    const res = await fetch(
-      `${baseUrl}/pensions?limit=${limit}&page=1&sortBy=relevance&view=card${cityQuery}`,
-      {
-        next: { revalidate: 60 },
-        signal: AbortSignal.timeout(4000),
-      },
-    );
-    if (!res.ok) {
+    const query = new URLSearchParams({
+      limit: String(options?.limit ?? 12),
+      page: String(options?.page ?? 1),
+      sortBy: 'relevance',
+      view: 'card',
+    });
+    if (options?.city) {
+      query.set('city', options.city);
+    }
+    const response = await fetch(`${baseUrl}/pensions?${query}`, {
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!response.ok) {
       return { items: [] };
     }
-    const json = (await res.json()) as {
-      data?:
-        | {
-            items?: PensionItem[];
-            total?: number;
-          }
-        | PensionItem[];
-      items?: PensionItem[];
-      total?: number;
-    };
-    let rawItems: PensionItem[] = [];
-    let total: number | undefined;
-    if (json.data) {
-      if (Array.isArray(json.data)) {
-        rawItems = json.data;
-      } else if (Array.isArray(json.data.items)) {
-        rawItems = json.data.items;
-        total = typeof json.data.total === 'number' ? json.data.total : undefined;
-      }
-    } else if (Array.isArray(json.items)) {
-      rawItems = json.items;
-      total = typeof json.total === 'number' ? json.total : undefined;
-    }
-    return {
-      items: rawItems,
-      total,
-    };
+    const { data } = (await response.json()) as PensionsEnvelope;
+    return { items: [...data.items], total: data.total };
   } catch {
     return { items: [] };
   }
@@ -65,33 +68,15 @@ export async function fetchInitialPensions(
 
 export async function fetchInitialCities(baseUrl: string): Promise<CityInfo[]> {
   try {
-    const res = await fetch(`${baseUrl}/cities`, {
+    const response = await fetch(`${baseUrl}/cities`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) {
+    if (!response.ok) {
       return [];
     }
-    const json = (await res.json()) as {
-      data?: Array<{
-        id?: string;
-        name?: string;
-        pensionsCount?: number;
-        latitude?: number | string;
-        longitude?: number | string;
-        imageUrl?: string | null;
-      }>;
-    };
-    const rawList = Array.isArray(json.data) ? json.data : [];
-    return rawList.map((c) => ({
-      id: c.id ?? (c.name ? c.name.toLowerCase().replace(/\s+/g, '-') : ''),
-      name: c.name ?? '',
-      region: 'Chile',
-      pensionsCount: Number(c.pensionsCount ?? 0),
-      imageUrl: c.imageUrl ?? (c.name ? getCityImageUrl(c.name) : undefined),
-      latitude: Number(c.latitude) || 0,
-      longitude: Number(c.longitude) || 0,
-    }));
+    const { data } = (await response.json()) as CitiesEnvelope;
+    return data.map(mapCityDto);
   } catch {
     return [];
   }
@@ -99,86 +84,15 @@ export async function fetchInitialCities(baseUrl: string): Promise<CityInfo[]> {
 
 export async function fetchInitialUniversities(baseUrl: string): Promise<UniversityInfo[]> {
   try {
-    const res = await fetch(`${baseUrl}/universities?includeCampuses=false`, {
+    const response = await fetch(`${baseUrl}/universities?includeCampuses=false`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) {
+    if (!response.ok) {
       return [];
     }
-    const json = (await res.json()) as {
-      data?: Array<{
-        id?: string;
-        name?: string;
-        shortName?: string;
-        acronym?: string;
-        city?: string;
-        latitude?: number | string;
-        longitude?: number | string;
-        logoUrl?: string;
-        campusImageUrl?: string;
-        imageUrl?: string;
-        domains?: string[];
-        emailDomains?: string[];
-        _count?: { nearbyPensions?: number };
-      }>;
-    };
-    const rawList = Array.isArray(json.data)
-      ? json.data
-      : Array.isArray(json)
-        ? (json as Array<{
-            id?: string;
-            name?: string;
-            shortName?: string;
-            acronym?: string;
-            city?: string;
-            latitude?: number | string;
-            longitude?: number | string;
-            logoUrl?: string;
-            campusImageUrl?: string;
-            imageUrl?: string;
-            domains?: string[];
-            emailDomains?: string[];
-            _count?: { nearbyPensions?: number };
-          }>)
-        : [];
-
-    return rawList.map((u) => {
-      const name = String(u.name ?? '');
-      const shortName = u.shortName || u.acronym;
-      const acronym = shortName ? String(shortName) : name.slice(0, 4).toUpperCase();
-      const rawImage =
-        typeof u.imageUrl === 'string' && u.imageUrl.trim().length > 0
-          ? u.imageUrl
-          : typeof u.campusImageUrl === 'string' && u.campusImageUrl.trim().length > 0
-            ? u.campusImageUrl
-            : undefined;
-
-      return {
-        id: String(u.id ?? ''),
-        name,
-        acronym,
-        city: String(u.city ?? ''),
-        domains: Array.isArray(u.emailDomains)
-          ? u.emailDomains
-          : Array.isArray(u.domains)
-            ? u.domains
-            : [],
-        pensionsNearbyCount: u._count?.nearbyPensions ?? 0,
-        logoUrl: typeof u.logoUrl === 'string' ? u.logoUrl : undefined,
-        imageUrl: rawImage ?? getUniversityImageUrl(name, acronym),
-        latitude: Number(u.latitude) || 0,
-        longitude: Number(u.longitude) || 0,
-        createdAt:
-          typeof (u as Record<string, unknown>).createdAt === 'string'
-            ? ((u as Record<string, unknown>).createdAt as string)
-            : '',
-        updatedAt:
-          typeof (u as Record<string, unknown>).updatedAt === 'string'
-            ? ((u as Record<string, unknown>).updatedAt as string)
-            : '',
-      };
-    });
+    const { data } = (await response.json()) as UniversitiesEnvelope;
+    return data.map(mapUniversityDto);
   } catch {
     return [];
   }
@@ -196,13 +110,11 @@ export async function getStudentInitialData(options?: {
       fetchInitialUniversities(baseUrl),
     ]);
 
-  const serverGeo = extractServerGeoLocation(requestHeaders);
-
   return {
     pensions: initialPensionsResult.items,
     totalPensions: initialPensionsResult.total,
     cities: initialCitiesResult,
     universities: initialUniversitiesResult,
-    serverGeo,
+    serverGeo: extractServerGeoLocation(requestHeaders),
   };
 }

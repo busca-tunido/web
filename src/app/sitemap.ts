@@ -4,6 +4,7 @@ import { cityNameToSlug } from '@/lib/city-slugs';
 import { fetchInitialCities, fetchInitialPensions } from '@/lib/server-student-prefetch';
 
 const LAST_MODIFIED_DATE = '2026-09-14T00:00:00.000Z';
+const PENSIONS_PAGE_SIZE = 50;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
@@ -54,8 +55,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const [cities, pensionsResult] = await Promise.all([
       fetchInitialCities(internalApiUrl),
-      fetchInitialPensions(internalApiUrl, { limit: 100 }),
+      fetchInitialPensions(internalApiUrl, { limit: PENSIONS_PAGE_SIZE }),
     ]);
+    const pensions = pensionsResult.items;
+    if ((pensionsResult.total ?? 0) > PENSIONS_PAGE_SIZE) {
+      const nextPage = await fetchInitialPensions(internalApiUrl, {
+        limit: PENSIONS_PAGE_SIZE,
+        page: 2,
+      });
+      pensions.push(...nextPage.items);
+    }
 
     const resolvedCityNames = cities.map((c) => c.name).filter(Boolean);
     const uniqueSlugs = Array.from(new Set(resolvedCityNames.map(cityNameToSlug)));
@@ -67,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-    pensionRoutes = (pensionsResult.items ?? []).map((p) => ({
+    pensionRoutes = pensions.map((p) => ({
       url: `${baseUrl}/pensions/${p.id}`,
       lastModified: new Date().toISOString(),
       changeFrequency: 'weekly',

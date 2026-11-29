@@ -33,7 +33,7 @@ describe('locationsService.fetchCities', () => {
       },
       error: undefined,
       response: new Response(null, { status: 200 }),
-    } as any);
+    });
 
     const result = await locationsService.fetchCities();
 
@@ -58,7 +58,7 @@ describe('locationsService.fetchCities', () => {
     }
   });
 
-  it('should return clean empty state when /cities fails without synthetic fallback', async () => {
+  it('preserves API errors from the city catalog', async () => {
     vi.spyOn(apiFetch, 'GET').mockResolvedValue({
       data: undefined,
       error: {
@@ -70,13 +70,19 @@ describe('locationsService.fetchCities', () => {
         errorCode: 'NOT_FOUND',
       },
       response: new Response(null, { status: 404 }),
-    } as any);
+    });
 
     const result = await locationsService.fetchCities();
 
-    expect(isApiSuccess(result)).toBe(true);
-    if (isApiSuccess(result)) {
-      expect(result.data).toEqual([]);
-    }
+    expect(result).toMatchObject({ status: 'error', statusCode: 404, errorType: 'NOT_FOUND' });
+  });
+
+  it('keeps network errors distinct from an empty catalog', async () => {
+    vi.spyOn(apiFetch, 'GET').mockRejectedValue(new TypeError('Fetch failed'));
+
+    await expect(locationsService.fetchCities()).resolves.toMatchObject({
+      status: 'error',
+      errorType: 'NETWORK_ERROR',
+    });
   });
 });

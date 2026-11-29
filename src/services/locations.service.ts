@@ -1,7 +1,7 @@
 import { apiFetch, wrapApiResponse } from '@/lib/api-fetch';
-import { type ApiResponse, createSuccess, isApiSuccess } from '@/lib/api-response';
+import { type ApiResponse, createError, createSuccess, isApiSuccess } from '@/lib/api-response';
 import { getCityImageUrl } from '@/lib/location-images';
-import type { CityInfo, PensionItemDto, UniversityDto } from '@/lib/types';
+import type { CityInfo, CitySummaryDto, PensionItemDto, UniversityDto } from '@/lib/types';
 import { fetchUniversities as apiFetchUniversities } from '@/services/universities.service';
 
 export type CityLocationItem = {
@@ -98,22 +98,24 @@ export function sortCitiesByCoordinates(
   return sortLocationsByDistance(cities, userLat, userLng);
 }
 
-export async function fetchCities(): Promise<ApiResponse<CityInfo[]>> {
-  const result = await apiFetch.GET('/cities');
-  const citiesRes = wrapApiResponse<CityInfo[]>(result, 'Error al obtener ciudades');
-  if (isApiSuccess(citiesRes) && Array.isArray(citiesRes.data)) {
-    const cities: CityInfo[] = citiesRes.data.map((c) => ({
-      id: c.id,
-      name: c.name,
-      pensionsCount: Number(c.pensionsCount ?? 0),
-      imageUrl: c.imageUrl ?? getCityImageUrl(c.name),
-      latitude: Number(c.latitude ?? 0),
-      longitude: Number(c.longitude ?? 0),
-    }));
-    return createSuccess(cities, citiesRes.statusCode);
-  }
+export function mapCityDto(city: CitySummaryDto): CityInfo {
+  return { ...city, imageUrl: city.imageUrl ?? getCityImageUrl(city.name) };
+}
 
-  return createSuccess<CityInfo[]>([]);
+export async function fetchCities(): Promise<ApiResponse<CityInfo[]>> {
+  try {
+    const result = await apiFetch.GET('/cities');
+    const citiesRes = wrapApiResponse<readonly CitySummaryDto[]>(
+      result,
+      'Error al obtener ciudades',
+    );
+    if (!isApiSuccess(citiesRes)) {
+      return citiesRes;
+    }
+    return createSuccess(citiesRes.data.map(mapCityDto), citiesRes.statusCode);
+  } catch {
+    return createError('No se pudo conectar para obtener las ciudades.', 0, 'NETWORK_ERROR');
+  }
 }
 
 async function fetchUniversities(params?: {
