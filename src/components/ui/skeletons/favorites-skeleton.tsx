@@ -8,10 +8,10 @@ type FavoritesSkeletonProps = {
 
 export function FavoritesSkeleton({
   className = '',
-  count = 4,
+  count = 0,
   hideHeader = false,
 }: FavoritesSkeletonProps) {
-  const items = Array.from({ length: count }, (_, i) => i + 1);
+  const items = Array.from({ length: Math.max(0, count) }, (_, i) => i + 1);
 
   return (
     <div
@@ -25,11 +25,13 @@ export function FavoritesSkeleton({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {items.map((id) => (
-          <PensionCardSkeleton key={`fav-skel-${id}`} />
-        ))}
-      </div>
+      {items.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {items.map((id) => (
+            <PensionCardSkeleton key={`fav-skel-${id}`} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

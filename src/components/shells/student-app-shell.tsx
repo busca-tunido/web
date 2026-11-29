@@ -17,6 +17,7 @@ import { SearchFiltersProvider, useSearchFilters } from '@/contexts/search-filte
 import { useStudentPensionsFeed } from '@/hooks/use-student-pensions-feed';
 import type { UrlNavigationState } from '@/hooks/use-url-navigation-state';
 import { useAuth } from '@/lib/auth-context';
+import { readStoredFavoriteIds } from '@/lib/favorites-sync';
 import { preloadStudentModalChunk } from '@/lib/student-prefetch';
 import {
   assertNever,
@@ -41,11 +42,17 @@ const MapScreen = dynamic(
   },
 );
 
+function DynamicFavoritesSkeleton() {
+  const { favorites } = useAuth();
+  const count = favorites.length > 0 ? favorites.length : readStoredFavoriteIds().length;
+  return <FavoritesSkeleton count={count} />;
+}
+
 const FavoritesScreen = dynamic(
   () => import('@/components/favorites/favorites-screen').then((mod) => mod.FavoritesScreen),
   {
     ssr: false,
-    loading: () => <FavoritesSkeleton count={4} />,
+    loading: () => <DynamicFavoritesSkeleton />,
   },
 );
 

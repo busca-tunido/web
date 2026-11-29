@@ -24,7 +24,7 @@ type FavoritesScreenProps = {
 };
 
 export function FavoritesScreen(props: FavoritesScreenProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, favorites } = useAuth();
   const { openAuthModal } = useNavigation();
 
   const viewState = deriveAuthProtectedViewState({
@@ -36,7 +36,7 @@ export function FavoritesScreen(props: FavoritesScreenProps) {
   switch (viewState.status) {
     case 'resolving_auth':
     case 'loading':
-      return <FavoritesSkeleton count={4} />;
+      return <FavoritesSkeleton count={favorites.length} />;
     case 'guest':
       return <FavoritesGuestIncentive onOpenAuth={openAuthModal} />;
     case 'error':
@@ -63,12 +63,12 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
 
   const savedPensions = useMemo(() => {
     const mapById = new Map<string, PensionItem | FavoritePensionSummaryDto>();
-    for (const p of allPensions) {
+    for (const p of favoritePensions) {
       if (favorites.includes(p.id) || isFavorite(p.id)) {
         mapById.set(p.id, p);
       }
     }
-    for (const p of favoritePensions) {
+    for (const p of allPensions) {
       if (!mapById.has(p.id) && (favorites.includes(p.id) || isFavorite(p.id))) {
         mapById.set(p.id, p);
       }
@@ -77,13 +77,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
   }, [allPensions, favoritePensions, favorites, isFavorite]);
 
   const knownCount = Math.max(authFavorites.length, favorites.length);
-  const remainingCount = isLoadingFavorites
-    ? savedPensions.length === 0
-      ? knownCount > 0
-        ? knownCount
-        : 4
-      : Math.max(0, knownCount - savedPensions.length)
-    : 0;
+  const remainingCount = isLoadingFavorites ? Math.max(0, knownCount - savedPensions.length) : 0;
 
   return (
     <div id="favorites-screen-view" className="flex flex-col gap-6 px-4 md:px-0 pb-6 md:pb-12 pt-3">
@@ -91,7 +85,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
         <div>
           <h2 className="text-xl font-bold text-foreground">Tus Favoritos</h2>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {isLoadingFavorites && remainingCount > 0
+            {isLoadingFavorites && (remainingCount > 0 || savedPensions.length === 0)
               ? knownCount > 0
                 ? `Cargando ${knownCount} ${knownCount === 1 ? 'alojamiento guardado' : 'alojamientos guardados'}...`
                 : 'Cargando tus alojamientos guardados...'
@@ -106,6 +100,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
 
       <FavoritesGrid
         savedPensions={savedPensions}
+        isLoading={isLoadingFavorites}
         skeletonCount={remainingCount}
         onSelectPension={onSelectPension}
         onExplore={onExplore}
@@ -130,6 +125,7 @@ function FavoritesContent({ allPensions, onSelectPension, onExplore }: Favorites
 
 type FavoritesGridProps = {
   savedPensions: (PensionItem | FavoritePensionSummaryDto)[];
+  isLoading?: boolean;
   skeletonCount?: number;
   onSelectPension: (pension: PensionItem | FavoritePensionSummaryDto) => void;
   onExplore: () => void;
@@ -138,12 +134,13 @@ type FavoritesGridProps = {
 
 function FavoritesGrid({
   savedPensions,
+  isLoading = false,
   skeletonCount = 0,
   onSelectPension,
   onExplore,
   toggleFavorite,
 }: FavoritesGridProps) {
-  if (savedPensions.length === 0 && skeletonCount === 0) {
+  if (!isLoading && savedPensions.length === 0 && skeletonCount === 0) {
     return (
       <div className="my-12 -mt-4 flex flex-col items-center justify-center rounded-2xl border border-border bg-card/60 px-8 pt-8 pb-12 text-center shadow-sm">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-3">

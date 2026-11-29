@@ -1,19 +1,17 @@
 import { isApiSuccess } from '@/lib/api-response';
 import { cacheStore } from '@/lib/cache-store';
-import type {
-  CampusAreaDto,
-  FavoritePensionSummaryDto,
-  NavTab,
-  PensionItem,
-  StayHistoryItem,
-} from '@/lib/types';
-import { favoritesService } from '@/services/favorites.service';
+import {
+  FAVORITES_LIST_CACHE_KEY,
+  FAVORITES_LIST_TTL_MS,
+  refreshFavoritesListCache,
+} from '@/lib/favorites-sync';
+import type { CampusAreaDto, NavTab, PensionItem, StayHistoryItem } from '@/lib/types';
 import { pensionsService } from '@/services/pensions.service';
 import { staysService } from '@/services/stays.service';
 import { fetchCampusAreas } from '@/services/universities.service';
 
 export const STUDENT_CACHE_KEYS = {
-  favoritesList: 'student:favorites:list',
+  favoritesList: FAVORITES_LIST_CACHE_KEY,
   staysList: 'student:stays:list',
   campusAreas: (city?: string) => `student:campus-areas:${city?.trim().toLowerCase() || 'all'}`,
   pensionDetail: (id: string) => `pension:detail:${id}`,
@@ -21,7 +19,7 @@ export const STUDENT_CACHE_KEYS = {
 } as const;
 
 export const STUDENT_CACHE_TTLS = {
-  favorites: 30_000,
+  favorites: FAVORITES_LIST_TTL_MS,
   stays: 60_000,
   campusAreas: 300_000,
   pensionDetail: 60_000,
@@ -98,18 +96,9 @@ export async function prefetchStudentTabData(
   }
 
   if (tab === 'favorites' && isAuthenticated) {
-    const key = STUDENT_CACHE_KEYS.favoritesList;
-    if (!cacheStore.has(key) || cacheStore.isStale(key, STUDENT_CACHE_TTLS.favorites)) {
-      try {
-        const res = await cacheStore.dedupePromise(key, () =>
-          favoritesService.fetchStudentFavorites(),
-        );
-        if (isApiSuccess(res)) {
-          const list = Array.isArray(res.data) ? res.data : [];
-          cacheStore.set<FavoritePensionSummaryDto[]>(key, list);
-        }
-      } catch {}
-    }
+    try {
+      await refreshFavoritesListCache();
+    } catch {}
     return;
   }
 
