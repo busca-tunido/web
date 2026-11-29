@@ -10,8 +10,9 @@
     "format": "biome format --write .",
     "check": "biome check --write .",
     "review": "biome check .",
+    "test": "vitest run",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "api:generate": "openapi-typescript src/lib/openapi.json -o src/lib/api-schema.d.ts"
+    "api:generate": "openapi-typescript src/lib/openapi.json -o src/lib/api-schema.d.ts --immutable --default-non-nullable"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -46,5 +47,6 @@
     "typescript": "^5",
     "vitest": "^5.0.0"
   },
-  "packageManager": "pnpm@12.4.1"
+  "engines": { "node": "24.x" },
+  "packageManager": "pnpm@12.21.0"
 }
