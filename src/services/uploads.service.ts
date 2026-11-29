@@ -8,7 +8,7 @@ import {
 } from '@/lib/api-response';
 import type { components } from '@/lib/api-schema';
 import { type ProcessedImageReady, processImageLocally } from '@/lib/image-processor';
-import { validateImageFile } from '@/lib/image-utils';
+import { MAX_FALLBACK_IMAGE_BYTES, validateImageFile } from '@/lib/image-utils';
 import type { UploadImageResult } from '@/lib/types';
 
 type PresignUploadResponse = components['schemas']['PresignUploadResponseDto'];
@@ -43,6 +43,14 @@ async function uploadViaServerFallback(
   signal?: AbortSignal,
 ): Promise<ApiResponse<UploadImageResult>> {
   const fileToUpload = buildFallbackFile(originalFile, compressedWebp);
+  if (fileToUpload.size > MAX_FALLBACK_IMAGE_BYTES) {
+    return createError(
+      'El archivo supera el tamaño máximo permitido de 8 MB.',
+      413,
+      'VALIDATION_ERROR',
+    );
+  }
+
   const formData = new FormData();
   formData.append('file', fileToUpload);
 
