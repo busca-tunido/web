@@ -12,8 +12,6 @@ export type RatingTier = 'high' | 'medium' | 'low';
 
 export type SearchFilters = {
   readonly query: string;
-  readonly city?: string;
-  readonly neighborhood?: string;
   readonly universityId?: string;
   readonly minPriceClp?: number;
   readonly maxPriceClp?: number;

@@ -69,7 +69,6 @@ describe('AuthModal and Unauthenticated Account Access', () => {
     const handleOpenAuthModal = vi.fn();
     const mockFilters: SearchFilters = {
       query: '',
-      city: '',
       hasPrivateBathroom: false,
       includesMeals: false,
     };

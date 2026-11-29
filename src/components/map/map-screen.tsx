@@ -444,17 +444,12 @@ export function MapScreen({
   const [containerHeight, setContainerHeight] = useState(800);
   const dragControls = useDragControls();
 
-  const {
-    mapPensions,
-    isAreaLoading,
-    handleMapMoveEnd,
-    fetchPensionsAroundLocation,
-    fetchPensionsForCity,
-  } = useMapViewportPensions({
-    initialPensions: pensions,
-    activePensionId: selectedPension?.id ?? null,
-    filters,
-  });
+  const { mapPensions, isAreaLoading, handleMapMoveEnd, fetchPensionsAroundLocation } =
+    useMapViewportPensions({
+      initialPensions: pensions,
+      activePensionId: selectedPension?.id ?? null,
+      filters,
+    });
 
   const visiblePensions = useMemo(() => {
     return mapPensions.filter((p) => matchesSearchFilters(p, filters));
@@ -531,7 +526,7 @@ export function MapScreen({
   const hasDraggedMapRef = useRef(false);
   const leafletModuleRef = useRef<typeof import('leaflet') | null>(null);
 
-  const activeCampusCity = selectedCity || filters?.city || undefined;
+  const activeCampusCity = selectedCity || undefined;
 
   useEffect(() => {
     let isCancelled = false;
@@ -1032,9 +1027,6 @@ export function MapScreen({
   const fetchPensionsAroundLocationRef = useRef(fetchPensionsAroundLocation);
   fetchPensionsAroundLocationRef.current = fetchPensionsAroundLocation;
 
-  const fetchPensionsForCityRef = useRef(fetchPensionsForCity);
-  fetchPensionsForCityRef.current = fetchPensionsForCity;
-
   const onMapMoveEnd = useCallback(
     (moveOptions?: { immediate?: boolean }) => {
       const map = mapInstanceRef.current;
@@ -1079,8 +1071,6 @@ export function MapScreen({
           initialZoom = 13;
           shouldFetchInitLocation = true;
           initTargetRadius = 25;
-        } else {
-          fetchPensionsForCityRef.current(initProps.selectedCity);
         }
       } else if (
         initProps.selectedPension &&
@@ -1282,10 +1272,8 @@ export function MapScreen({
         duration: 1.2,
       });
       fetchPensionsAroundLocation(cityMatch.latitude, cityMatch.longitude, 25);
-    } else {
-      fetchPensionsForCity(selectedCity);
     }
-  }, [selectedCity, cities, selectedUniversity, fetchPensionsAroundLocation, fetchPensionsForCity]);
+  }, [selectedCity, cities, selectedUniversity, fetchPensionsAroundLocation]);
 
   const handleCenterOnUser = (location: BrowserLocation): void => {
     if (mapInstanceRef.current) {

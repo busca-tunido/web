@@ -40,7 +40,13 @@ export async function fetchPublicPensionDetail(idOrSlug: string): Promise<Pensio
 
 export async function fetchInitialPensions(
   baseUrl: string,
-  options?: { city?: string; limit?: number; page?: number },
+  options?: {
+    latitude?: number;
+    longitude?: number;
+    radiusKm?: number;
+    limit?: number;
+    page?: number;
+  },
 ): Promise<InitialPensionsFetchResult> {
   try {
     const query = new URLSearchParams({
@@ -49,8 +55,10 @@ export async function fetchInitialPensions(
       sortBy: 'relevance',
       view: 'card',
     });
-    if (options?.city) {
-      query.set('city', options.city);
+    if (typeof options?.latitude === 'number' && typeof options?.longitude === 'number') {
+      query.set('latitude', String(options.latitude));
+      query.set('longitude', String(options.longitude));
+      query.set('radiusKm', String(options.radiusKm ?? 30));
     }
     const response = await fetch(`${baseUrl}/pensions?${query}`, {
       next: { revalidate: 60 },
@@ -102,13 +110,26 @@ export async function getStudentInitialData(options?: {
   city?: string;
 }): Promise<InitialPrefetchData> {
   const baseUrl = getApiBaseUrl();
-  const [requestHeaders, initialPensionsResult, initialCitiesResult, initialUniversitiesResult] =
-    await Promise.all([
-      headers(),
-      fetchInitialPensions(baseUrl, options),
-      fetchInitialCities(baseUrl),
-      fetchInitialUniversities(baseUrl),
-    ]);
+  const [requestHeaders, initialCitiesResult, initialUniversitiesResult] = await Promise.all([
+    headers(),
+    fetchInitialCities(baseUrl),
+    fetchInitialUniversities(baseUrl),
+  ]);
+
+  const targetCity = options?.city
+    ? initialCitiesResult.find((c) => c.name.toLowerCase() === options.city?.toLowerCase())
+    : undefined;
+
+  const initialPensionsResult = await fetchInitialPensions(
+    baseUrl,
+    targetCity
+      ? {
+          latitude: targetCity.latitude,
+          longitude: targetCity.longitude,
+          radiusKm: 30,
+        }
+      : undefined,
+  );
 
   return {
     pensions: initialPensionsResult.items,

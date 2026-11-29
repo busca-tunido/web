@@ -7,7 +7,6 @@ import type { PriceHistogramResponse } from '@/lib/types';
 import { type PensionFilterParams, pensionsService } from '@/services/pensions.service';
 
 export type UsePriceHistogramOptions = {
-  city?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   radiusKm?: number | null;
@@ -28,13 +27,10 @@ function getHistogramCacheKey(options?: UsePriceHistogramOptions): string {
   if (!options) {
     return 'price-histogram:default';
   }
-  const { city, latitude, longitude, userLocation, radiusKm } = options;
+  const { latitude, longitude, userLocation, radiusKm } = options;
   const lat = latitude ?? userLocation?.latitude;
   const lng = longitude ?? userLocation?.longitude;
 
-  if (city && city.trim().length > 0) {
-    return `price-histogram:city:${city.trim().toLowerCase()}`;
-  }
   if (typeof lat === 'number' && typeof lng === 'number') {
     const r = radiusKm ?? 30;
     return `price-histogram:geo:${lat.toFixed(3)},${lng.toFixed(3)}:r${r}`;
@@ -49,7 +45,6 @@ export function usePriceHistogram(options?: UsePriceHistogramOptions): UsePriceH
   const cacheKey = useMemo(
     () => getHistogramCacheKey(options),
     [
-      options?.city,
       options?.latitude,
       options?.longitude,
       options?.userLocation?.latitude,
@@ -62,11 +57,9 @@ export function usePriceHistogram(options?: UsePriceHistogramOptions): UsePriceH
   const fetcher = useCallback(async (): Promise<PriceHistogramResponse> => {
     const lat = options?.latitude ?? options?.userLocation?.latitude ?? undefined;
     const lng = options?.longitude ?? options?.userLocation?.longitude ?? undefined;
-    const city = options?.city ?? undefined;
     const radiusKm = options?.radiusKm ?? undefined;
 
     const params: PensionFilterParams = {
-      ...(city ? { city } : {}),
       ...(typeof lat === 'number' ? { latitude: lat } : {}),
       ...(typeof lng === 'number' ? { longitude: lng } : {}),
       ...(typeof radiusKm === 'number' ? { radiusKm } : {}),
@@ -78,7 +71,6 @@ export function usePriceHistogram(options?: UsePriceHistogramOptions): UsePriceH
     }
     return response.data;
   }, [
-    options?.city,
     options?.latitude,
     options?.longitude,
     options?.userLocation?.latitude,

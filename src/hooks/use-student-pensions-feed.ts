@@ -85,7 +85,6 @@ export function useStudentPensionsFeed(
     initialUniversities,
     initialPensions,
     initialTotal,
-    initialCity = null,
     initialGeo = null,
   } = options;
 
@@ -133,7 +132,6 @@ export function useStudentPensionsFeed(
   const isMountedRef = useRef<boolean>(true);
   const skipInitialMetadataRef = useRef<boolean>(hasHydratedMetadata);
   const skipInitialPensionsRef = useRef<boolean>(hasHydratedPensions);
-  const initialCityRef = useRef<string | null>(initialCity);
   const initialGeoRef = useRef<{ latitude?: number | null; longitude?: number | null } | null>(
     initialGeo,
   );
@@ -217,8 +215,6 @@ export function useStudentPensionsFeed(
     });
   }, [currentCity]);
 
-  const filterCity = filters?.city;
-  const filterNeighborhood = filters?.neighborhood;
   const filterUni = filters?.universityId;
   const filterQuery = filters?.query;
   const filterMinPrice = filters?.minPriceClp;
@@ -254,8 +250,6 @@ export function useStudentPensionsFeed(
   const buildFeedCacheKey = useCallback((): string | null => {
     if (bounds) return null;
     const serialized = JSON.stringify({
-      city: filterCity?.trim().toLowerCase() || '',
-      neighborhood: filterNeighborhood?.trim().toLowerCase() || '',
       uni: filterUni || '',
       query: filterQuery?.trim().toLowerCase() || '',
       minPrice: filterMinPrice ?? null,
@@ -287,7 +281,6 @@ export function useStudentPensionsFeed(
     bounds,
     effectiveSortBy,
     filterAmenitiesKey,
-    filterCity,
     filterElectricityIncluded,
     filterGasIncluded,
     filterGender,
@@ -298,7 +291,6 @@ export function useStudentPensionsFeed(
     filterMaxPrice,
     filterMinBeds,
     filterMinPrice,
-    filterNeighborhood,
     filterNoCurfew,
     filterOnlyAvailable,
     filterPetsAllowed,
@@ -354,8 +346,7 @@ export function useStudentPensionsFeed(
 
       try {
         const hasExtraFilters = Boolean(
-          filterNeighborhood ||
-            filterMinPrice !== undefined ||
+          filterMinPrice !== undefined ||
             filterMaxPrice !== undefined ||
             (filterGender && filterGender !== 'ALL') ||
             filterRoomType ||
@@ -377,7 +368,6 @@ export function useStudentPensionsFeed(
         const isNearbyExploration = Boolean(
           userLat !== undefined &&
             userLng !== undefined &&
-            !filterCity &&
             !filterUni &&
             !filterQuery &&
             !hasExtraFilters &&
@@ -391,8 +381,6 @@ export function useStudentPensionsFeed(
         } else {
           const parsedAmenities = filterAmenitiesKey ? filterAmenitiesKey.split(',') : undefined;
           res = await pensionsService.fetchPaginatedPensions({
-            city: filterCity,
-            neighborhood: filterNeighborhood,
             universityId: filterUni,
             search: filterQuery,
             minPrice: filterMinPrice,
@@ -486,7 +474,6 @@ export function useStudentPensionsFeed(
       buildFeedCacheKey,
       effectiveSortBy,
       filterAmenitiesKey,
-      filterCity,
       filterElectricityIncluded,
       filterGasIncluded,
       filterGender,
@@ -497,7 +484,6 @@ export function useStudentPensionsFeed(
       filterMaxPrice,
       filterMinBeds,
       filterMinPrice,
-      filterNeighborhood,
       filterNoCurfew,
       filterOnlyAvailable,
       filterPetsAllowed,
@@ -521,9 +507,6 @@ export function useStudentPensionsFeed(
   useEffect(() => {
     if (!autoLoad) return;
 
-    const matchesInitialCity =
-      (filterCity ?? '').trim().toLowerCase() ===
-      (initialCityRef.current ?? '').trim().toLowerCase();
     const matchesInitialGeo =
       (userLat === undefined && userLng === undefined) ||
       (initialGeoRef.current !== null &&
@@ -533,8 +516,6 @@ export function useStudentPensionsFeed(
         userLng === initialGeoRef.current.longitude);
 
     const isDefaultSsrMatchedQuery =
-      matchesInitialCity &&
-      !filterNeighborhood &&
       !filterUni &&
       !filterQuery &&
       filterMinPrice === undefined &&
@@ -572,7 +553,6 @@ export function useStudentPensionsFeed(
     effectiveSortBy,
     fetchPensionsData,
     filterAmenitiesKey,
-    filterCity,
     filterElectricityIncluded,
     filterGasIncluded,
     filterGender,
@@ -583,7 +563,6 @@ export function useStudentPensionsFeed(
     filterMaxPrice,
     filterMinBeds,
     filterMinPrice,
-    filterNeighborhood,
     filterNoCurfew,
     filterOnlyAvailable,
     filterPetsAllowed,

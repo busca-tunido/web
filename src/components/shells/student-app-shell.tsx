@@ -143,7 +143,7 @@ function StudentAppShellContent({
     dispatchShell({ type: 'SYNC_ROUTE_TAB', tab: activeTab });
   }, [activeTab]);
 
-  const { filters, setFilters, resetFilters, clearCity } = useSearchFilters();
+  const { filters, setFilters, resetFilters } = useSearchFilters();
 
   const [tentativeCities, setTentativeCities] = useState<CityInfo[]>(initialData?.cities ?? []);
   const {
@@ -157,7 +157,7 @@ function StudentAppShellContent({
     rememberPreferredCity,
   } = useUserLocation(tentativeCities, initialData?.serverGeo);
 
-  const explicitCityTarget = mapTargetCity ?? filters.city ?? selectedUniversity?.city ?? null;
+  const explicitCityTarget = mapTargetCity ?? selectedUniversity?.city ?? null;
   useEffect(() => {
     if (explicitCityTarget) {
       rememberPreferredCity(explicitCityTarget);
@@ -237,7 +237,7 @@ function StudentAppShellContent({
         if (tab !== activeTab) {
           STUDENT_TAB_CONFIG[tab].preload({
             isAuthenticated,
-            city: filters.city ?? mapTargetCity,
+            city: mapTargetCity,
           });
         }
       }
@@ -250,7 +250,7 @@ function StudentAppShellContent({
 
     const timer = globalThis.setTimeout(runIdlePreload, 900);
     return () => globalThis.clearTimeout(timer);
-  }, [activeTab, filters.city, isAuthenticated, mapTargetCity]);
+  }, [activeTab, isAuthenticated, mapTargetCity]);
 
   const handleSelectUniversity = (uni: UniversityInfo) => {
     setSelectedPension(null);
@@ -355,8 +355,6 @@ function StudentAppShellContent({
         filters={filters}
         onFilterChange={setFilters}
         onOpenFilterModal={openFilters}
-        selectedCityName={filters.city}
-        onClearCity={clearCity}
         onResetFilters={handleResetAll}
         onOpenAuthModal={openAuthModal}
       />
@@ -373,8 +371,6 @@ function StudentAppShellContent({
             filters={filters}
             onFilterChange={setFilters}
             onOpenFilterDrawer={openFilters}
-            selectedCityName={filters.city}
-            onClearCity={clearCity}
             onResetFilters={handleResetAll}
           />
         )}
@@ -425,7 +421,6 @@ function StudentAppShellContent({
           onClose={closeFilters}
           filters={filters}
           onApply={setFilters}
-          cities={cities}
           userLocation={userLocation}
         />
       )}
@@ -446,13 +441,12 @@ function StudentAppShellWithProviders({
   initialCity,
   resolvedInitialTab,
 }: StudentAppShellWithProvidersProps) {
-  const { urlCity, urlUni } = useNavigation();
+  const { urlUni } = useNavigation();
   const initialFilters = useMemo(
     () => ({
       query: urlUni || '',
-      city: urlCity || undefined,
     }),
-    [urlCity, urlUni],
+    [urlUni],
   );
 
   return (

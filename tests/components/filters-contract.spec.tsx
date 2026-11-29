@@ -110,8 +110,6 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
   it('counts all real active filters consistently via countActiveFilters', () => {
     const filters: SearchFilters = {
       query: 'Santiago',
-      city: 'Santiago',
-      neighborhood: 'República',
       minPriceClp: 120000,
       onlyAvailable: true,
       minBeds: 2,
@@ -124,15 +122,14 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
       sortBy: 'price_asc',
     };
 
-    expect(countActiveFilters(filters, { includeCity: true, includeSort: true })).toBe(13);
-    expect(countActiveFilters({ query: '' }, { includeCity: true, includeSort: true })).toBe(0);
+    expect(countActiveFilters(filters, { includeSort: true })).toBe(11);
+    expect(countActiveFilters({ query: '' }, { includeSort: true })).toBe(0);
   });
 
-  it('matches extended client filters including neighborhood, amenities, onlyAvailable, and meals', () => {
+  it('matches extended client filters including amenities, onlyAvailable, and meals', () => {
     expect(
       matchesSearchFilters(samplePension, {
         query: '',
-        neighborhood: 'repúb',
         amenities: ['cocina-equipada', 'lavadora-secadora'],
         onlyAvailable: true,
         includesMeals: true,
@@ -191,18 +188,20 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
       <FilterDrawer
         isOpen={true}
         onClose={vi.fn()}
-        filters={{ query: '', city: 'Santiago', ratingTier: 'high' }}
+        filters={{ query: '', ratingTier: 'high' }}
         onApply={handleApply}
       />,
     );
 
     await waitFor(() => {
-      expect(histogramSpy).toHaveBeenCalledWith({ city: 'Santiago' });
+      expect(histogramSpy).toHaveBeenCalledWith({});
     });
 
     expect(screen.queryByRole('button', { name: /Cerca de mí/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Mejor evaluadas/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /WiFi fibra/i })).toBeNull();
+    expect(screen.queryByText('Ubicación')).toBeNull();
+    expect(screen.queryByLabelText(/Barrio o comuna/i)).toBeNull();
 
     expect(screen.getByRole('button', { name: /^Favoritas/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /^Buenas reseñas/i })).toBeDefined();
@@ -223,10 +222,6 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
     });
     fireEvent.click(kitchenBtn);
 
-    fireEvent.change(screen.getByLabelText(/Barrio o comuna/i), {
-      target: { value: 'República' },
-    });
-
     fireEvent.click(document.querySelector('#btn-apply-filters') as HTMLButtonElement);
 
     expect(handleApply).toHaveBeenCalledWith(
@@ -241,7 +236,6 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
         genderPreference: 'ANY',
         ratingTier: 'medium',
         amenities: ['cocina-equipada'],
-        neighborhood: 'República',
       }),
     );
   });
@@ -305,7 +299,7 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
     expect(ratingBadge.className).toContain('opacity-75');
   });
 
-  it('forwards hasPrivateBathroom, includesMeals, amenities, minBeds, onlyAvailable, utilities, rules, neighborhood, and sortBy in useStudentPensionsFeed', async () => {
+  it('forwards hasPrivateBathroom, includesMeals, amenities, minBeds, onlyAvailable, utilities, rules, and sortBy in useStudentPensionsFeed', async () => {
     vi.spyOn(locationsService, 'fetchCities').mockResolvedValueOnce(createSuccess([]));
     vi.spyOn(locationsService, 'fetchUniversities').mockResolvedValueOnce(createSuccess([]));
     const emptyPaginated: PaginatedPensionsResponse = {
@@ -326,7 +320,6 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
       useStudentPensionsFeed({
         filters: {
           query: '',
-          neighborhood: 'República',
           hasPrivateBathroom: true,
           includesMeals: true,
           amenities: ['cocina-equipada'],
@@ -352,7 +345,6 @@ describe('Quick filter chips & FilterDrawer OpenAPI alignment', () => {
 
     expect(spy).toHaveBeenCalledWith(
       expect.objectContaining({
-        neighborhood: 'República',
         hasPrivateBathroom: true,
         includesMeals: true,
         amenities: ['cocina-equipada'],

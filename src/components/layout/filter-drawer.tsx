@@ -1,20 +1,34 @@
 'use client';
 
 import {
+  Archive,
   Bath,
+  Bed,
   BedDouble,
+  BookOpen,
   Check,
   Cigarette,
   Clock,
+  Coffee,
+  Droplet,
   Droplets,
   Flame,
   Home,
-  MapPin,
+  KeyRound,
+  type LucideIcon,
+  Monitor,
   PawPrint,
-  Sparkles,
+  Printer,
+  Shield,
+  Sun,
+  Tag,
+  Thermometer,
+  Trees,
   User,
   Users,
   Utensils,
+  Video,
+  WashingMachine,
   Wifi,
   X,
   Zap,
@@ -32,8 +46,33 @@ import {
 import { usePriceHistogram } from '@/hooks/use-price-histogram';
 import { isApiSuccess } from '@/lib/api-response';
 import { countActiveFilters } from '@/lib/filter-chips';
-import type { CityInfo, PensionAmenityCatalogItemDto, SearchFilters } from '@/lib/types';
+import type { PensionAmenityCatalogItemDto, SearchFilters } from '@/lib/types';
 import { pensionsService } from '@/services/pensions.service';
+
+const AMENITY_ICON_MAP: Readonly<Record<string, LucideIcon>> = {
+  droplet: Droplet,
+  thermometer: Thermometer,
+  bath: Bath,
+  monitor: Monitor,
+  archive: Archive,
+  bed: Bed,
+  sun: Sun,
+  utensils: Utensils,
+  disc: WashingMachine,
+  coffee: Coffee,
+  trees: Trees,
+  'book-open': BookOpen,
+  printer: Printer,
+  shield: Shield,
+  video: Video,
+  key: KeyRound,
+  wifi: Wifi,
+};
+
+function getAmenityIcon(iconKey?: string | null): LucideIcon {
+  if (!iconKey) return Tag;
+  return AMENITY_ICON_MAP[iconKey.toLowerCase()] ?? Tag;
+}
 
 const REDUNDANT_CATALOG_SLUGS = new Set([
   'bano-privado',
@@ -49,7 +88,6 @@ type FilterDrawerProps = {
   onClose: () => void;
   filters: SearchFilters;
   onApply: (filters: SearchFilters) => void;
-  cities?: readonly CityInfo[];
   userLocation?: { latitude: number; longitude: number } | null;
 };
 
@@ -58,7 +96,6 @@ export function FilterDrawer({
   onClose,
   filters,
   onApply,
-  cities = [],
   userLocation,
 }: FilterDrawerProps) {
   const [localFilters, setLocalFilters] = useState<SearchFilters>(filters);
@@ -84,7 +121,6 @@ export function FilterDrawer({
   }, [isOpen, amenitiesCatalog.length]);
 
   const { data: histogramData, isLoading: isHistogramLoading } = usePriceHistogram({
-    city: localFilters.city,
     userLocation,
     enabled: isOpen,
   });
@@ -128,7 +164,7 @@ export function FilterDrawer({
   }, [histogramData, localFilters.minPriceClp, localFilters.maxPriceClp, minBound, maxBound]);
 
   const activeFilterCount = useMemo(
-    () => countActiveFilters(localFilters, { includeCity: true, includeSort: true }),
+    () => countActiveFilters(localFilters, { includeSort: true }),
     [localFilters],
   );
 
@@ -137,7 +173,6 @@ export function FilterDrawer({
       Boolean(
         localFilters.query?.trim() ||
           localFilters.universityId ||
-          localFilters.neighborhood?.trim() ||
           localFilters.roomType ||
           localFilters.hasPrivateBathroom ||
           localFilters.includesMeals ||
@@ -162,8 +197,6 @@ export function FilterDrawer({
     setLocalFilters({
       query: localFilters.query,
       universityId: localFilters.universityId,
-      city: undefined,
-      neighborhood: undefined,
       minPriceClp: undefined,
       maxPriceClp: undefined,
       roomType: undefined,
@@ -190,12 +223,6 @@ export function FilterDrawer({
     onApply(localFilters);
     onClose();
   };
-
-  const sortedCities = useMemo(() => {
-    return [...cities]
-      .filter((c) => (c.pensionsCount ?? 0) > 0)
-      .sort((a, b) => (b.pensionsCount ?? 0) - (a.pensionsCount ?? 0));
-  }, [cities]);
 
   return (
     <ResponsiveModal open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -470,6 +497,7 @@ export function FilterDrawer({
 
               {amenitiesCatalog.map((amenity) => {
                 const isSelected = Boolean(localFilters.amenities?.includes(amenity.slug));
+                const AmenityIcon = getAmenityIcon(amenity.iconKey);
                 return (
                   <button
                     key={amenity.slug}
@@ -481,65 +509,11 @@ export function FilterDrawer({
                         : 'border-border bg-card text-foreground hover:bg-muted hover:border-muted-foreground/30'
                     }`}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <AmenityIcon className="h-3.5 w-3.5" />
                     <span>{amenity.name}</span>
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 pt-6 pb-2">
-            <h3 className="text-base font-semibold text-foreground">Ubicación</h3>
-            {sortedCities.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {sortedCities.map((cityItem) => {
-                  const isSelected =
-                    localFilters.city?.toLowerCase() === cityItem.name.toLowerCase();
-                  return (
-                    <button
-                      key={cityItem.id}
-                      type="button"
-                      onClick={() =>
-                        setLocalFilters((prev) => ({
-                          ...prev,
-                          city: isSelected ? undefined : cityItem.name,
-                        }))
-                      }
-                      className={`flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-full border text-xs font-semibold transition cursor-pointer ${
-                        isSelected
-                          ? 'border-primary bg-primary/10 text-primary ring-1 ring-primary'
-                          : 'border-border bg-card text-foreground hover:bg-muted'
-                      }`}
-                    >
-                      <MapPin className="h-3.5 w-3.5" />
-                      <span>{cityItem.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div>
-              <label
-                htmlFor="filter-neighborhood-input"
-                className="block text-xs font-medium text-muted-foreground mb-1.5"
-              >
-                Barrio o comuna
-              </label>
-              <input
-                id="filter-neighborhood-input"
-                type="text"
-                maxLength={60}
-                value={localFilters.neighborhood ?? ''}
-                onChange={(e) =>
-                  setLocalFilters((prev) => ({
-                    ...prev,
-                    neighborhood: e.target.value || undefined,
-                  }))
-                }
-                placeholder="Ej: República, San Joaquín, Providencia..."
-                className="min-h-[44px] w-full rounded-xl border border-border bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
-              />
             </div>
           </div>
 

@@ -3007,8 +3007,6 @@ export interface operations {
   readonly PensionsController_findAll: {
     readonly parameters: {
       readonly query?: {
-        readonly city?: string;
-        readonly neighborhood?: string;
         readonly minPrice?: number;
         readonly maxPrice?: number;
         readonly genderPreference?: components['schemas']['GenderPreference'];
@@ -3173,8 +3171,6 @@ export interface operations {
   readonly PensionsController_getPriceHistogram: {
     readonly parameters: {
       readonly query?: {
-        readonly city?: string;
-        readonly neighborhood?: string;
         readonly minPrice?: number;
         readonly maxPrice?: number;
         readonly genderPreference?: components['schemas']['GenderPreference'];

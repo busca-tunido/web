@@ -1,8 +1,7 @@
 'use client';
 
-import { Filter, MapPin, X } from 'lucide-react';
+import { Filter, X } from 'lucide-react';
 import { useMemo } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { SearchIcon } from '@/components/ui/search';
 import { useAnimatedIconTrigger } from '@/hooks/use-animated-icon';
 import { countActiveFilters, getSortedFilterChips } from '@/lib/filter-chips';
@@ -12,8 +11,6 @@ type TopSearchBarProps = {
   filters: SearchFilters;
   onFilterChange: (filters: SearchFilters) => void;
   onOpenFilterDrawer?: () => void;
-  selectedCityName?: string;
-  onClearCity?: () => void;
   onResetFilters?: () => void;
 };
 
@@ -21,18 +18,14 @@ export function TopSearchBar({
   filters,
   onFilterChange,
   onOpenFilterDrawer,
-  selectedCityName,
-  onClearCity,
   onResetFilters,
 }: TopSearchBarProps) {
   const activeFiltersCount = useMemo(
     () =>
       countActiveFilters(filters, {
-        includeCity: true,
-        selectedCityName,
         includeSort: true,
       }),
-    [filters, selectedCityName],
+    [filters],
   );
 
   const sortedChips = useMemo(() => getSortedFilterChips(filters), [filters]);
@@ -140,28 +133,6 @@ export function TopSearchBar({
             className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background/95 to-transparent"
           />
         </div>
-
-        {selectedCityName && (
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="secondary"
-              className="flex h-auto min-h-12 items-center gap-1.5 border border-primary/30 bg-primary/10 text-primary pl-3 pr-0 py-0 rounded-full text-xs font-medium"
-            >
-              <MapPin className="h-3 w-3" />
-              <span>{selectedCityName}</span>
-              {onClearCity && (
-                <button
-                  type="button"
-                  onClick={onClearCity}
-                  className="flex size-12 items-center justify-center rounded-full hover:opacity-75"
-                  aria-label="Quitar filtro de ciudad"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </Badge>
-          </div>
-        )}
       </div>
     </header>
   );

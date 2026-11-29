@@ -15,8 +15,6 @@ export function buildSearchFilterSignature(filters?: SearchFilters | null): stri
   if (!filters) return 'none';
   return JSON.stringify({
     query: filters.query ?? '',
-    city: filters.city ?? '',
-    neighborhood: filters.neighborhood ?? '',
     universityId: filters.universityId ?? '',
     minPriceClp: filters.minPriceClp ?? null,
     maxPriceClp: filters.maxPriceClp ?? null,
@@ -79,19 +77,6 @@ export function matchesSearchFilters(
       !descMatch &&
       !uniMatch
     ) {
-      return false;
-    }
-  }
-
-  if (filters.city && filters.city.trim().length > 0) {
-    if (pension.city.toLowerCase() !== filters.city.trim().toLowerCase()) {
-      return false;
-    }
-  }
-
-  if (filters.neighborhood && filters.neighborhood.trim().length > 0) {
-    const targetNeighborhood = filters.neighborhood.trim().toLowerCase();
-    if (!pension.neighborhood?.toLowerCase().includes(targetNeighborhood)) {
       return false;
     }
   }
