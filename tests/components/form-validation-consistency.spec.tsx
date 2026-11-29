@@ -390,7 +390,7 @@ describe('Form validation consistency across all user roles', () => {
     expect(document.querySelector('#student-auth-error')).toBeNull();
   });
 
-  it('starts with blank student credentials and submits the entered values', async () => {
+  it('prefills student demo credentials and submits updated entered values', async () => {
     vi.mocked(authService.checkEmailExists).mockResolvedValueOnce(
       createSuccess({ exists: true, role: 'STUDENT' }),
     );
@@ -398,7 +398,7 @@ describe('Form validation consistency across all user roles', () => {
 
     render(<EmailCheckStep onSuccess={handleSuccess} />);
     const email = screen.getByLabelText<HTMLInputElement>(/Correo institucional universitario/i);
-    expect(email.value).toBe('');
+    expect(email.value).toBe('estudiante.demo@uchile.cl');
     fireEvent.change(email, { target: { value: 'student@uchile.cl' } });
 
     fireEvent.click(screen.getByRole('button', { name: /Continuar/i }));
@@ -409,17 +409,17 @@ describe('Form validation consistency across all user roles', () => {
     });
 
     const password = screen.getByLabelText<HTMLInputElement>(/Contraseña/i, { selector: 'input' });
-    expect(password.value).toBe('');
-    fireEvent.change(password, { target: { value: 'Password123!' } });
+    expect(password.value).toBe('Password123!');
+    fireEvent.change(password, { target: { value: 'UpdatedPass123!' } });
     fireEvent.click(screen.getByRole('button', { name: /Acceder/i }));
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('student@uchile.cl', 'Password123!', undefined);
+      expect(mockLogin).toHaveBeenCalledWith('student@uchile.cl', 'UpdatedPass123!', undefined);
       expect(handleSuccess).toHaveBeenCalled();
     });
   });
 
-  it('starts with blank landlord credentials and submits autofilled values', async () => {
+  it('prefills landlord demo credentials and submits autofilled values', async () => {
     const handleSuccess = vi.fn();
     render(<AuthScreen onSuccess={handleSuccess} />);
 
@@ -429,8 +429,8 @@ describe('Form validation consistency across all user roles', () => {
     const emailInput = document.querySelector('#landlord-email') as HTMLInputElement;
     const passwordInput = document.querySelector('#landlord-password') as HTMLInputElement;
 
-    expect(emailInput.value).toBe('');
-    expect(passwordInput.value).toBe('');
+    expect(emailInput.value).toBe('propietario.demo@buscatunido.cl');
+    expect(passwordInput.value).toBe('Password123!');
 
     emailInput.value = 'dueno.autofill@buscatunido.cl';
     passwordInput.value = 'AutofillPass123!';
@@ -438,7 +438,11 @@ describe('Form validation consistency across all user roles', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('dueno.autofill@buscatunido.cl', 'AutofillPass123!', undefined);
+      expect(mockLogin).toHaveBeenCalledWith(
+        'dueno.autofill@buscatunido.cl',
+        'AutofillPass123!',
+        undefined,
+      );
       expect(handleSuccess).toHaveBeenCalled();
     });
   });
