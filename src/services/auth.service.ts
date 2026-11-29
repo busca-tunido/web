@@ -1,5 +1,5 @@
 import { apiFetch, wrapApiResponse } from '@/lib/api-fetch';
-import { type ApiResponse, createError, createSuccess } from '@/lib/api-response';
+import { type ApiResponse, createError, createSuccess, isApiSuccess } from '@/lib/api-response';
 import type {
   AuthResponseDto,
   CheckEmailResponseDto,
@@ -13,100 +13,42 @@ export type AuthSessionDto = Partial<Pick<AuthResponseDto, 'accessToken'>> &
     token: string;
   };
 
-export async function registerUser(payload: RegisterDto): Promise<ApiResponse<AuthSessionDto>> {
+async function requestSession(
+  operation: 'register' | 'login',
+  payload: RegisterDto | LoginDto,
+  message: string,
+): Promise<ApiResponse<AuthSessionDto>> {
   try {
-    const res = await fetch('/api/auth/session/register', {
+    const response = await fetch(`/api/auth/session/${operation}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) {
-      return createError(
-        typeof raw.message === 'string' ? raw.message : 'Error al registrar usuario',
-        res.status,
-      );
-    }
+    const raw: unknown = await response.json().catch(() => undefined);
+    const result = wrapApiResponse<AuthSessionDto>(
+      { response, ...(response.ok ? { data: raw } : { error: raw }) },
+      message,
+    );
 
-    const nested =
-      raw && typeof raw === 'object' && 'data' in raw && raw.data
-        ? (raw.data as Record<string, unknown>)
-        : raw;
-    const token =
-      (nested?.accessToken as string) ??
-      (nested?.token as string) ??
-      (raw?.accessToken as string) ??
-      (raw?.token as string) ??
-      '';
-    const user = (nested?.user ?? raw?.user) as UserProfileDto;
-
-    if (typeof window !== 'undefined' && user) {
+    if (isApiSuccess(result) && typeof window !== 'undefined') {
       try {
-        localStorage.setItem('tunido_token', token);
-        localStorage.setItem('tunido_user', JSON.stringify(user));
+        localStorage.setItem('tunido_token', result.data.token);
+        localStorage.setItem('tunido_user', JSON.stringify(result.data.user));
         sessionStorage.removeItem('tunido_guest');
       } catch {}
     }
-    return createSuccess<AuthSessionDto>(
-      {
-        token,
-        accessToken: token,
-        user,
-      },
-      res.status,
-    );
+    return result;
   } catch (error) {
-    return createError('Error de red al registrar usuario', 0, 'NETWORK_ERROR', error);
+    return createError(message, 0, 'NETWORK_ERROR', error);
   }
 }
 
-export async function loginWithCredentials(
-  payload: LoginDto,
-): Promise<ApiResponse<AuthSessionDto>> {
-  try {
-    const res = await fetch('/api/auth/session/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) {
-      return createError(
-        typeof raw.message === 'string' ? raw.message : 'Error al iniciar sesión',
-        res.status,
-      );
-    }
+export function registerUser(payload: RegisterDto): Promise<ApiResponse<AuthSessionDto>> {
+  return requestSession('register', payload, 'Error al registrar usuario');
+}
 
-    const nested =
-      raw && typeof raw === 'object' && 'data' in raw && raw.data
-        ? (raw.data as Record<string, unknown>)
-        : raw;
-    const token =
-      (nested?.accessToken as string) ??
-      (nested?.token as string) ??
-      (raw?.accessToken as string) ??
-      (raw?.token as string) ??
-      '';
-    const user = (nested?.user ?? raw?.user) as UserProfileDto;
-
-    if (typeof window !== 'undefined' && user) {
-      try {
-        localStorage.setItem('tunido_token', token);
-        localStorage.setItem('tunido_user', JSON.stringify(user));
-        sessionStorage.removeItem('tunido_guest');
-      } catch {}
-    }
-    return createSuccess<AuthSessionDto>(
-      {
-        token,
-        accessToken: token,
-        user,
-      },
-      res.status,
-    );
-  } catch (error) {
-    return createError('Error de red al iniciar sesión', 0, 'NETWORK_ERROR', error);
-  }
+export function loginWithCredentials(payload: LoginDto): Promise<ApiResponse<AuthSessionDto>> {
+  return requestSession('login', payload, 'Error al iniciar sesión');
 }
 
 export async function getCurrentUserProfile(): Promise<

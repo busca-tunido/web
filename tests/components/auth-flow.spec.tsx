@@ -2,7 +2,16 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailCheckStep } from '@/components/auth/email-check-step';
 import { StudentRegisterModal } from '@/components/auth/student-register-modal';
+import { LoginError } from '@/lib/api-response';
 import { authService } from '@/services/auth.service';
+
+vi.mock('@/components/auth/turnstile-challenge', () => ({
+  TurnstileChallenge: ({ onToken }: { onToken: (token: string) => void }) => (
+    <button type="button" onClick={() => onToken('challenge-token')}>
+      Verificar
+    </button>
+  ),
+}));
 
 const mockLogin = vi.fn().mockResolvedValue(undefined);
 
@@ -37,7 +46,7 @@ vi.mock('@/services/universities.service', () => ({
     statusCode: 200,
     data: [
       {
-        id: '00000000-0000-4000-8000-000000000001',
+        id: 'clnq4qf1b000008lb09rh84u9',
         name: 'Universidad de Chile',
         acronym: 'UCHILE',
         city: 'Santiago',
@@ -90,6 +99,36 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
     expect(screen.queryByText(/Registro de Estudiante/i)).toBeNull();
   });
 
+  it('requires a Turnstile token for the next login after an API challenge', async () => {
+    vi.mocked(authService.checkEmailExists).mockResolvedValueOnce({
+      status: 'success',
+      statusCode: 200,
+      data: { exists: true, role: 'STUDENT' },
+    });
+    mockLogin.mockRejectedValueOnce(new LoginError({
+      status: 'error',
+      errorType: 'UNKNOWN_ERROR',
+      statusCode: 429,
+      message: 'Se requiere verificación humana.',
+      requiresCaptcha: true,
+    }));
+
+    render(<EmailCheckStep initialEmail="registrado@uchile.cl" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const password = await screen.findByLabelText(/Contraseña/i, { selector: 'input' });
+    fireEvent.change(password, { target: { value: 'TestPassword123!' } });
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Acceder' });
+    fireEvent.click(submit);
+
+    const verify = await screen.findByRole('button', { name: 'Verificar' });
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(verify);
+    fireEvent.click(submit);
+    await waitFor(() => {
+      expect(mockLogin).toHaveBeenLastCalledWith('registrado@uchile.cl', 'TestPassword123!', 'challenge-token');
+    });
+  });
+
   it('allows changing email after entering Camino A', async () => {
     vi.mocked(authService.checkEmailExists).mockResolvedValueOnce({
       status: 'success',
@@ -127,7 +166,7 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
       data: {
         exists: false,
         detectedUniversity: {
-          id: '00000000-0000-4000-8000-000000000001',
+          id: 'clnq4qf1b000008lb09rh84u9',
           name: 'Universidad de Chile',
           shortName: 'UCHILE',
           city: 'Santiago',
@@ -206,7 +245,7 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
         onClose={handleClose}
         prefilledEmail="nuevo@uchile.cl"
         detectedUniversity={{
-          id: '00000000-0000-4000-8000-000000000001',
+          id: 'clnq4qf1b000008lb09rh84u9',
           name: 'Universidad de Chile',
           shortName: 'UCHILE',
           city: 'Santiago',
@@ -242,7 +281,7 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
         firstName: 'Carlos',
         lastName: 'Mendoza',
         phone: '+56912345678',
-        universityId: '00000000-0000-4000-8000-000000000001',
+        universityId: 'clnq4qf1b000008lb09rh84u9',
         role: 'STUDENT',
       });
       expect(mockLogin).toHaveBeenCalledWith('nuevo@uchile.cl', 'Password123!');
@@ -265,7 +304,7 @@ describe('Two-step Auth Flow & Student Register Modal', () => {
         onClose={vi.fn()}
         prefilledEmail="repetido@uchile.cl"
         detectedUniversity={{
-          id: '00000000-0000-4000-8000-000000000001',
+          id: 'clnq4qf1b000008lb09rh84u9',
           name: 'Universidad de Chile',
           shortName: 'UCHILE',
           city: 'Santiago',

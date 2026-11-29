@@ -29,7 +29,7 @@ vi.mock('@/services/auth.service', () => ({
 
 describe('StudentRegisterModal - Auto-Detect University Affiliation', () => {
   const mockDetectedUniversity: DetectedUniversityDto = {
-    id: '6824177b8b2e1f2b380a912c',
+    id: 'clnq4qf1b000008lb09rh84u9',
     name: 'Universidad de Chile',
     shortName: 'UCHILE',
     city: 'Santiago',
@@ -134,7 +134,7 @@ describe('StudentRegisterModal - Auto-Detect University Affiliation', () => {
         firstName: 'Ana',
         lastName: 'Silva',
         phone: undefined,
-        universityId: '6824177b8b2e1f2b380a912c',
+        universityId: 'clnq4qf1b000008lb09rh84u9',
         role: 'STUDENT',
       });
       expect(mockLogin).toHaveBeenCalledWith('estudiante@uchile.cl', 'Password123!');

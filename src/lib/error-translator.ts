@@ -1,24 +1,17 @@
-export type ApiErrorCode =
-  | 'EMAIL_ALREADY_EXISTS'
-  | 'INVALID_CREDENTIALS'
-  | 'UNAUTHORIZED'
-  | 'FORBIDDEN'
-  | 'NOT_FOUND'
-  | 'PENSION_NOT_FOUND'
-  | 'ROOM_NOT_FOUND'
-  | 'REVIEW_NOT_FOUND'
-  | 'ALREADY_REVIEWED'
-  | 'ALREADY_FAVORITED'
-  | 'RATE_LIMIT_EXCEEDED'
-  | 'VALIDATION_FAILED'
-  | 'CONFLICT'
-  | string;
+import { isLoginError } from './api-response';
 
 export function translateApiError(
   error: unknown,
   fallbackMessage = 'Ocurrió un error inesperado. Por favor, reintenta en unos instantes.',
 ): string {
   if (!error) return fallbackMessage;
+  if (isLoginError(error) && error.requiresCaptcha) return error.message;
+  if (isLoginError(error) && error.retryAfterSeconds !== undefined) {
+    return `Espera ${error.retryAfterSeconds} segundos antes de volver a intentar.`;
+  }
+  if (typeof error === 'object' && 'statusCode' in error && error.statusCode === 413) {
+    return 'La imagen seleccionada supera el límite máximo permitido de 8 MB.';
+  }
 
   if (typeof error === 'object' && error !== null) {
     const errorObj = error as Record<string, unknown>;
@@ -46,6 +39,8 @@ export function translateApiError(
       return 'Este correo ya ha sido registrado. Si ya tienes una cuenta, puedes iniciar sesión.';
     case 'INVALID_CREDENTIALS':
       return 'El correo o la contraseña no coinciden. Por favor revisa los datos e inténtalo de nuevo.';
+    case 'UNAUTHORIZED':
+      return 'Tu sesión expiró. Vuelve a iniciar sesión.';
     case 'FORBIDDEN':
       return 'No tienes permisos para realizar esta acción.';
     case 'PENSION_NOT_FOUND':
@@ -113,7 +108,7 @@ export function translateApiError(
   }
 
   if (lower.includes('payload too large') || lower.includes('413') || lower.includes('file size')) {
-    return 'La imagen seleccionada supera el límite máximo permitido de 5 MB.';
+    return 'La imagen seleccionada supera el límite máximo permitido de 8 MB.';
   }
 
   if (lower.includes('unsupported media') || lower.includes('415') || lower.includes('mime type')) {
