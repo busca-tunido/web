@@ -186,15 +186,12 @@ export function PublishReviewModal({
 
       const result = await publishReview({
         overallRating: state.overallRating,
-        rating: state.overallRating,
         comment: state.comment.trim(),
         cleanlinessRating: state.cleanlinessRating ?? undefined,
         landlordRating: state.landlordRating ?? undefined,
         quietnessRating: state.quietnessRating ?? undefined,
-        locationRating: state.quietnessRating ?? undefined,
         wifiRating: state.wifiRating ?? undefined,
         stayDurationCategory: state.stayDuration,
-        stayDuration: state.stayDuration,
         images: uploadedUrls,
       });
 

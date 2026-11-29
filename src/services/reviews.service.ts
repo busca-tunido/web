@@ -3,10 +3,12 @@ import { type ApiResponse, createSuccess, isApiSuccess } from '@/lib/api-respons
 import type { paths } from '@/lib/api-schema';
 import type {
   CreateReviewDto,
+  DeleteResultDto,
   PaginatedReviewsResponse,
   ReviewItemDto,
   UpdateReviewDto,
   UserHelpfulVotesResponse,
+  VoteHelpfulResultDto,
 } from '@/lib/types';
 
 export type PaginationQuery = NonNullable<
@@ -58,22 +60,22 @@ export async function deleteReview(reviewId: string): Promise<ApiResponse<{ succ
       path: { id: reviewId },
     },
   });
-  const res = wrapApiResponse<{ deleted?: boolean }>(result, 'Error al eliminar reseña');
+  const res = wrapApiResponse<DeleteResultDto>(result, 'Error al eliminar reseña');
   if (isApiSuccess(res)) {
-    return createSuccess({ success: res.data.deleted ?? true }, res.statusCode);
+    return createSuccess({ success: res.data.deleted }, res.statusCode);
   }
   return res;
 }
 
 export async function voteReviewHelpful(
   reviewId: string,
-): Promise<ApiResponse<{ voted: boolean; helpfulCount: number }>> {
+): Promise<ApiResponse<VoteHelpfulResultDto>> {
   const result = await apiFetch.POST('/reviews/{id}/helpful', {
     params: {
       path: { id: reviewId },
     },
   });
-  return wrapApiResponse<{ voted: boolean; helpfulCount: number }>(
+  return wrapApiResponse<VoteHelpfulResultDto>(
     result,
     'Error al registrar voto',
   );

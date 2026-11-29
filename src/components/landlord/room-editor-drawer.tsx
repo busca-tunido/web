@@ -67,7 +67,8 @@ type RoomFormState = {
   images: string[];
 };
 
-const MAX_ROOM_PHOTOS = 10;
+const MAX_ROOM_PHOTOS = 5;
+const MAX_TOTAL_BEDS = 10;
 
 const ROOM_TYPE_OPTIONS: Array<{
   type: RoomType;
@@ -342,7 +343,7 @@ export function RoomEditorDrawer({
 
   const handleBedCountChange = (delta: number) => {
     setForm((prev) => {
-      const next = Math.max(1, Math.min(12, prev.totalBeds + delta));
+      const next = Math.max(1, Math.min(MAX_TOTAL_BEDS, prev.totalBeds + delta));
       return { ...prev, totalBeds: next };
     });
   };
@@ -353,6 +354,14 @@ export function RoomEditorDrawer({
 
     const validation = validateForm();
     if (!validation.isValid || !validation.data) {
+      return;
+    }
+    if (form.images.length + newImageFiles.length > MAX_ROOM_PHOTOS) {
+      setErrorMessage(`Deja como máximo ${MAX_ROOM_PHOTOS} fotos antes de guardar.`);
+      return;
+    }
+    if (form.type === 'SHARED' && form.totalBeds > MAX_TOTAL_BEDS) {
+      setErrorMessage(`Una habitación puede tener como máximo ${MAX_TOTAL_BEDS} camas.`);
       return;
     }
 
@@ -740,7 +749,7 @@ export function RoomEditorDrawer({
                   </span>
                   <button
                     type="button"
-                    disabled={form.totalBeds >= 12}
+                    disabled={form.totalBeds >= MAX_TOTAL_BEDS}
                     onClick={() => handleBedCountChange(1)}
                     className="flex min-h-10 min-w-10 items-center justify-center rounded-lg hover:bg-secondary text-foreground disabled:opacity-30 cursor-pointer transition"
                     aria-label="Aumentar camas"

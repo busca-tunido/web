@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { z } from 'zod';
 import { isApiSuccess } from '@/lib/api-response';
 import type { components } from '@/lib/api-schema';
 import { useAuth } from '@/lib/auth-context';
 import { cacheStore } from '@/lib/cache-store';
 import type { PensionReview, ReviewItemDto } from '@/lib/types';
+import { type CreateReviewInput, createReviewSchema } from '@/lib/validations/reviews.schema';
 import { type PaginationQuery, reviewsService } from '@/services/reviews.service';
 
 export type ReviewSummary = components['schemas']['ReviewSummaryDto'];
@@ -19,40 +19,6 @@ type CachedReviewsPayload = {
 };
 
 const REVIEWS_CACHE_TTL_MS = 30_000;
-
-export const createReviewSchema = z
-  .object({
-    rating: z
-      .number()
-      .int()
-      .min(1, 'La calificación mínima es 1')
-      .max(5, 'La calificación máxima es 5')
-      .optional(),
-    overallRating: z
-      .number()
-      .int()
-      .min(1, 'La calificación mínima es 1')
-      .max(5, 'La calificación máxima es 5')
-      .optional(),
-    comment: z.string().trim().min(15, 'El comentario debe tener al menos 15 caracteres'),
-    cleanlinessRating: z.number().int().min(1).max(5).optional(),
-    landlordRating: z.number().int().min(1).max(5).optional(),
-    locationRating: z.number().int().min(1).max(5).optional(),
-    quietnessRating: z.number().int().min(1).max(5).optional(),
-    wifiRating: z.number().int().min(1).max(5).optional(),
-    stayDuration: z.string().optional(),
-    stayDurationCategory: z
-      .enum(['FEW_DAYS', 'FEW_WEEKS', 'ONE_SEMESTER', 'ONE_YEAR', 'MORE_THAN_A_YEAR'])
-      .optional(),
-    roomType: z.string().optional(),
-    images: z.array(z.string()).max(3, 'Máximo 3 fotos permitidas').optional().default([]),
-  })
-  .refine((data) => data.rating !== undefined || data.overallRating !== undefined, {
-    message: 'La calificación es obligatoria',
-    path: ['rating'],
-  });
-
-export type CreateReviewInput = z.infer<typeof createReviewSchema>;
 
 function useOptionalAuthUser() {
   try {
@@ -167,13 +133,7 @@ export function usePensionReviews(
       const firstName = r.user?.firstName || r.author?.firstName || '';
       const lastName = r.user?.lastName || r.author?.lastName || '';
 
-      const rawOverall = (r as unknown as { overallRating?: number }).overallRating;
-      const score =
-        typeof r.rating === 'number' && !Number.isNaN(r.rating)
-          ? r.rating
-          : typeof rawOverall === 'number' && !Number.isNaN(rawOverall)
-            ? rawOverall
-            : 0;
+      const score = r.overallRating;
 
       const isVoted = r.id in userVotes ? Boolean(userVotes[r.id]) : Boolean(r.userVoted);
 
@@ -197,7 +157,7 @@ export function usePensionReviews(
         helpfulCount: r.helpfulCount ?? 0,
         userVoted: isVoted,
         images: r.images ?? [],
-        createdAt: r.createdAt || new Date().toISOString(),
+        createdAt: r.createdAt,
         user: {
           id: String(r.user?.id || r.userId),
           firstName,
@@ -228,16 +188,7 @@ export function usePensionReviews(
         count: fallbackRating?.count ?? 0,
       };
     }
-    const sum = rawItems.reduce((acc, r) => {
-      const rawOverall = (r as unknown as { overallRating?: number }).overallRating;
-      const score =
-        typeof r.rating === 'number' && !Number.isNaN(r.rating)
-          ? r.rating
-          : typeof rawOverall === 'number' && !Number.isNaN(rawOverall)
-            ? rawOverall
-            : 0;
-      return acc + score;
-    }, 0);
+    const sum = rawItems.reduce((acc, review) => acc + review.overallRating, 0);
     const calculatedAvg = Math.round((sum / rawItems.length) * 10) / 10;
     return {
       average: calculatedAvg > 0 ? calculatedAvg : (fallbackRating?.average ?? 0),
@@ -261,28 +212,7 @@ export function usePensionReviews(
       }
 
       try {
-        const payload = parsed.data;
-        const score = payload.overallRating ?? payload.rating ?? 5;
-        const durationCategory =
-          payload.stayDurationCategory ??
-          (payload.stayDuration as
-            | 'FEW_DAYS'
-            | 'FEW_WEEKS'
-            | 'ONE_SEMESTER'
-            | 'ONE_YEAR'
-            | 'MORE_THAN_A_YEAR'
-            | undefined);
-
-        const res = await reviewsService.createReview(pensionId, {
-          overallRating: score,
-          comment: payload.comment,
-          cleanlinessRating: payload.cleanlinessRating,
-          landlordRating: payload.landlordRating,
-          quietnessRating: payload.quietnessRating ?? payload.locationRating,
-          wifiRating: payload.wifiRating,
-          images: payload.images,
-          stayDurationCategory: durationCategory,
-        });
+        const res = await reviewsService.createReview(pensionId, parsed.data);
 
         if (isApiSuccess(res)) {
           cacheStore.invalidate(new RegExp(`^reviews:${pensionId}:`));

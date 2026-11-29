@@ -1,4 +1,7 @@
-import type { PensionItem } from '@/lib/types';
+import type { CreateProposalDto, PensionItem } from '@/lib/types';
+
+type ProposalChanges = CreateProposalDto['proposedChanges'];
+type EditableProposalChanges = { -readonly [Field in keyof ProposalChanges]: ProposalChanges[Field] };
 
 export type EditDraftState = {
   activeAmenities: string[];
@@ -129,8 +132,8 @@ export function suggestEditReducer(
 export function calculateProposedDiff(
   original: PensionItem,
   current: EditDraftState,
-): Record<string, unknown> {
-  const changes: Record<string, unknown> = {};
+): ProposalChanges {
+  const changes: EditableProposalChanges = {};
 
   if (current.title !== original.title) {
     changes.title = current.title.trim();
@@ -176,7 +179,7 @@ export function calculateProposedDiff(
     changes.smokingAllowed = current.smokingAllowed;
   }
 
-  if (current.curfewText.trim()) {
+  if (current.curfewText.trim() && current.curfewText.trim() !== original.curfewTime) {
     changes.curfewTime = current.curfewText.trim();
   }
 

@@ -74,9 +74,9 @@ export async function approveProposal(
 
 export async function rejectProposal(
   proposalId: string,
-  reviewNotes?: string,
+  reviewNotes: string,
 ): Promise<ApiResponse<ProposalDto>> {
-  return reviewProposal(proposalId, { action: 'REJECT', reviewNotes });
+  return reviewProposal(proposalId, { action: 'REJECT', reviewNotes: reviewNotes.trim() });
 }
 
 export const proposalsService = {
