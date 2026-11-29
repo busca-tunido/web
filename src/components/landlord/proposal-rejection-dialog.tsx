@@ -50,7 +50,12 @@ export function ProposalRejectionDialog({
   }
 
   return (
-    <ResponsiveModal open onOpenChange={(open) => { if (!open && !isSubmitting) onClose(); }}>
+    <ResponsiveModal
+      open
+      onOpenChange={(open) => {
+        if (!open && !isSubmitting) onClose();
+      }}
+    >
       <ResponsiveModalContent showClose={false} className="p-4 sm:max-w-md">
         <ResponsiveModalHeader>
           <ResponsiveModalTitle>Rechazar sugerencia</ResponsiveModalTitle>
@@ -72,13 +77,28 @@ export function ProposalRejectionDialog({
               disabled={isSubmitting}
               className="block min-h-28 w-full rounded-lg border border-border bg-background p-3 text-sm"
             />
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
           </div>
           <ResponsiveModalFooter className="gap-2">
-            <Button type="button" variant="outline" disabled={isSubmitting} onClick={onClose} className="min-h-12">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={onClose}
+              className="min-h-12"
+            >
               Cancelar
             </Button>
-            <Button type="submit" variant="destructive" disabled={!note.trim() || isSubmitting} className="min-h-12">
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={!note.trim() || isSubmitting}
+              className="min-h-12"
+            >
               {isSubmitting ? 'Rechazando…' : 'Rechazar sugerencia'}
             </Button>
           </ResponsiveModalFooter>

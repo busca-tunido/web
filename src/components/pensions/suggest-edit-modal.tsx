@@ -190,31 +190,31 @@ export function SuggestEditModal({ isOpen, onClose, pension }: SuggestEditModalP
                     : 'El catálogo de comodidades está vacío.'}
               </p>
             ) : (
-            <div className="flex flex-wrap gap-2">
-              {amenities.map((item) => {
-                const isSelected = state.activeAmenities.includes(item.slug);
-                return (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => toggleAmenity(item.slug)}
-                    className={`inline-flex min-h-12 min-w-12 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
-                      isSelected
-                        ? 'border-primary bg-primary/10 text-primary font-semibold'
-                        : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted/60'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5 text-muted-foreground" />
-                    )}
-                    <span>{item.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+              <div className="flex flex-wrap gap-2">
+                {amenities.map((item) => {
+                  const isSelected = state.activeAmenities.includes(item.slug);
+                  return (
+                    <button
+                      key={item.slug}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleAmenity(item.slug)}
+                      className={`inline-flex min-h-12 min-w-12 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer ${
+                        isSelected
+                          ? 'border-primary bg-primary/10 text-primary font-semibold'
+                          : 'border-border bg-muted/30 text-muted-foreground hover:bg-muted/60'
+                      }`}
+                    >
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 text-primary" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+                      )}
+                      <span>{item.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </section>
 

@@ -16,9 +16,15 @@ export function useSuggestEdit(pensionId: string) {
       submissionNotes: string,
       proposedChanges: CreateProposalDto['proposedChanges'],
     ): Promise<boolean> => {
-      const parsed = editProposalSchema.safeParse({ type: 'FULL_UPDATE', proposedChanges, submissionNotes });
+      const parsed = editProposalSchema.safeParse({
+        type: 'FULL_UPDATE',
+        proposedChanges,
+        submissionNotes,
+      });
       if (!parsed.success) {
-        setErrorMessage(parsed.error.issues[0]?.message ?? 'Revisa los cambios que quieres sugerir.');
+        setErrorMessage(
+          parsed.error.issues[0]?.message ?? 'Revisa los cambios que quieres sugerir.',
+        );
         return false;
       }
 

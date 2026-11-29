@@ -75,10 +75,7 @@ export async function voteReviewHelpful(
       path: { id: reviewId },
     },
   });
-  return wrapApiResponse<VoteHelpfulResultDto>(
-    result,
-    'Error al registrar voto',
-  );
+  return wrapApiResponse<VoteHelpfulResultDto>(result, 'Error al registrar voto');
 }
 
 export async function fetchUserHelpfulVotes(

@@ -73,28 +73,32 @@ export const pensionFilterSchema = z.object({
   gasIncluded: z.boolean().optional(),
 }) satisfies z.ZodType<PensionFilterQuery>;
 
-const proposedChangesSchema = createPensionSchema.pick({
-  title: true,
-  description: true,
-  address: true,
-  city: true,
-  neighborhood: true,
-  baseMonthlyPrice: true,
-  deposit: true,
-  curfewTime: true,
-  quietHoursStart: true,
-  quietHoursEnd: true,
-}).partial().extend({
-  waterIncluded: z.boolean().optional(),
-  electricityIncluded: z.boolean().optional(),
-  gasIncluded: z.boolean().optional(),
-  internetIncluded: z.boolean().optional(),
-  guestsAllowed: z.boolean().optional(),
-  smokingAllowed: z.boolean().optional(),
-  petsAllowed: z.boolean().optional(),
-  amenitiesToAdd: createPensionSchema.shape.amenitySlugs,
-  amenitiesToRemove: createPensionSchema.shape.amenitySlugs,
-}).strict();
+const proposedChangesSchema = createPensionSchema
+  .pick({
+    title: true,
+    description: true,
+    address: true,
+    city: true,
+    neighborhood: true,
+    baseMonthlyPrice: true,
+    deposit: true,
+    curfewTime: true,
+    quietHoursStart: true,
+    quietHoursEnd: true,
+  })
+  .partial()
+  .extend({
+    waterIncluded: z.boolean().optional(),
+    electricityIncluded: z.boolean().optional(),
+    gasIncluded: z.boolean().optional(),
+    internetIncluded: z.boolean().optional(),
+    guestsAllowed: z.boolean().optional(),
+    smokingAllowed: z.boolean().optional(),
+    petsAllowed: z.boolean().optional(),
+    amenitiesToAdd: createPensionSchema.shape.amenitySlugs,
+    amenitiesToRemove: createPensionSchema.shape.amenitySlugs,
+  })
+  .strict();
 
 export const editProposalSchema = z.object({
   proposedChanges: proposedChangesSchema,

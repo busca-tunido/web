@@ -1,7 +1,9 @@
 import type { CreateProposalDto, PensionItem } from '@/lib/types';
 
 type ProposalChanges = CreateProposalDto['proposedChanges'];
-type EditableProposalChanges = { -readonly [Field in keyof ProposalChanges]: ProposalChanges[Field] };
+type EditableProposalChanges = {
+  -readonly [Field in keyof ProposalChanges]: ProposalChanges[Field];
+};
 
 export type EditDraftState = {
   activeAmenities: string[];

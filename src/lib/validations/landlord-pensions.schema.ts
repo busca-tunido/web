@@ -19,10 +19,7 @@ export const createPensionSchema = z.object({
     .trim()
     .min(3, 'El título debe tener al menos 3 caracteres')
     .max(100, 'El título no puede exceder 100 caracteres'),
-  description: z
-    .string()
-    .trim()
-    .max(1500, 'La descripción no puede exceder 1500 caracteres'),
+  description: z.string().trim().max(1500, 'La descripción no puede exceder 1500 caracteres'),
   address: z.string().trim().max(120),
   city: z.string().trim().max(60),
   neighborhood: z.string().trim().max(60),
@@ -63,18 +60,30 @@ export const pensionEditorFormSchema = z.object({
     .trim()
     .min(10, 'La descripción debe tener al menos 10 caracteres')
     .max(1500, 'La descripción no puede superar los 1500 caracteres'),
-  address: createPensionSchema.shape.address.min(3, 'Ingresa una dirección válida (mín. 3 caracteres)'),
+  address: createPensionSchema.shape.address.min(
+    3,
+    'Ingresa una dirección válida (mín. 3 caracteres)',
+  ),
   city: createPensionSchema.shape.city.min(2, 'Selecciona o ingresa la ciudad donde se ubica'),
-  neighborhood: createPensionSchema.shape.neighborhood.min(2, 'Ingresa la comuna o barrio (ej. San Joaquín, Centro)'),
+  neighborhood: createPensionSchema.shape.neighborhood.min(
+    2,
+    'Ingresa la comuna o barrio (ej. San Joaquín, Centro)',
+  ),
   baseMonthlyPrice: z
     .string()
     .trim()
-    .refine((val) => val.length > 0 && pensionPrice.safeParse(Number(val)).success, 'Ingresa un valor mensual de arriendo base válido en CLP'),
+    .refine(
+      (val) => val.length > 0 && pensionPrice.safeParse(Number(val)).success,
+      'Ingresa un valor mensual de arriendo base válido en CLP',
+    ),
   deposit: z
     .string()
     .trim()
     .optional()
-    .refine((val) => !val || pensionDeposit.safeParse(Number(val)).success, 'Ingresa un monto de garantía válido hasta $1.500.000 CLP'),
+    .refine(
+      (val) => !val || pensionDeposit.safeParse(Number(val)).success,
+      'Ingresa un monto de garantía válido hasta $1.500.000 CLP',
+    ),
 });
 
 export const roomEditorFormSchema = z.object({
@@ -96,12 +105,18 @@ export const roomEditorFormSchema = z.object({
   monthlyPrice: z
     .string()
     .trim()
-    .refine((val) => val.length > 0 && roomPrice.safeParse(Number(val)).success, 'Ingresa un valor mensual de arriendo válido en CLP'),
+    .refine(
+      (val) => val.length > 0 && roomPrice.safeParse(Number(val)).success,
+      'Ingresa un valor mensual de arriendo válido en CLP',
+    ),
   deposit: z
     .string()
     .trim()
     .optional()
-    .refine((val) => !val || roomPrice.safeParse(Number(val)).success, 'Ingresa un depósito válido hasta $1.200.000 CLP'),
+    .refine(
+      (val) => !val || roomPrice.safeParse(Number(val)).success,
+      'Ingresa un depósito válido hasta $1.200.000 CLP',
+    ),
 });
 
 export const contactSettingsSchema = z.object({
