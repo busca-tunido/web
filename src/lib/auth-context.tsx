@@ -1,7 +1,20 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { cacheStore } from '@/lib/cache-store';
+import {
+  applyOptimisticFavoriteCache,
+  clearStoredFavoriteIds,
+  FAVORITES_LIST_CACHE_KEY,
+  FAVORITES_STORAGE_KEY,
+  FAVORITES_UPDATED_EVENT,
+  readStoredFavoriteIds,
+  refreshFavoritesListCache,
+  rollbackOptimisticFavoriteCache,
+  runTrackedFavoriteMutation,
+  waitForPendingFavoriteMutations,
+  writeStoredFavoriteIds,
+} from '@/lib/favorites-sync';
 import { authService } from '@/services/auth.service';
 import { favoritesService } from '@/services/favorites.service';
 import { isApiSuccess, LoginError } from './api-response';
@@ -27,6 +40,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const favoritesRef = useRef<string[]>(favorites);
+  favoritesRef.current = favorites;
 
   const setSession = useCallback((profile: UserProfile, sessionToken: string) => {
     setUser(profile);
@@ -45,7 +60,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const savedUser = localStorage.getItem('tunido_user');
         const savedToken = localStorage.getItem('tunido_token');
-        const savedFavs = localStorage.getItem('tunido_favs');
 
         if (savedUser && savedToken) {
           const parsed = JSON.parse(savedUser);
@@ -54,16 +68,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setToken(savedToken);
             setIsLoading(false);
           }
-          if (savedFavs) {
-            const parsedFavs = JSON.parse(savedFavs);
-            if (Array.isArray(parsedFavs)) {
-              const cleaned = parsedFavs.filter((id: unknown) => typeof id === 'string');
-              if (isMounted) setFavorites(cleaned);
-              localStorage.setItem('tunido_favs', JSON.stringify(cleaned));
-            }
+          const cleaned = readStoredFavoriteIds();
+          if (cleaned.length > 0 && isMounted) {
+            setFavorites(cleaned);
+            localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(cleaned));
           }
         } else {
-          localStorage.removeItem('tunido_favs');
+          localStorage.removeItem(FAVORITES_STORAGE_KEY);
         }
 
         const hasCookieSession =
@@ -125,9 +136,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setFavorites(customEvent.detail);
       }
     };
-    window.addEventListener('tunido_favs_updated', handleFavsUpdate);
+    window.addEventListener(FAVORITES_UPDATED_EVENT, handleFavsUpdate);
     return () => {
-      window.removeEventListener('tunido_favs_updated', handleFavsUpdate);
+      window.removeEventListener(FAVORITES_UPDATED_EVENT, handleFavsUpdate);
     };
   }, [user]);
 
@@ -136,19 +147,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setFavorites([]);
       return;
     }
-    cacheStore
-      .dedupePromise('student:favorites:ids', () => favoritesService.fetchFavoriteIds())
-      .then((res) => {
-        if (isApiSuccess(res) && Array.isArray(res.data)) {
+    let isActive = true;
+    void (async () => {
+      try {
+        await waitForPendingFavoriteMutations();
+        const res = await cacheStore.dedupePromise('student:favorites:ids', () =>
+          favoritesService.fetchFavoriteIds(),
+        );
+        if (isActive && isApiSuccess(res) && Array.isArray(res.data)) {
           const ids = res.data;
           setFavorites(ids);
-          try {
-            localStorage.setItem('tunido_favs', JSON.stringify(ids));
-            window.dispatchEvent(new CustomEvent('tunido_favs_updated', { detail: ids }));
-          } catch {}
+          writeStoredFavoriteIds(ids);
         }
-      })
-      .catch(() => {});
+      } catch {}
+    })();
+    return () => {
+      isActive = false;
+    };
   }, [token, user?.role]);
 
   const login = async (email: string, password: string, turnstileToken?: string) => {
@@ -161,10 +176,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      localStorage.removeItem('tunido_favs');
+      clearStoredFavoriteIds();
       sessionStorage.removeItem('tunido_stays_count');
       cacheStore.invalidate(/^(student:|landlord:)/);
-      window.dispatchEvent(new CustomEvent('tunido_favs_updated', { detail: [] }));
       await authService.logoutSession();
     } catch {}
     setUser(null);
@@ -175,19 +189,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const toggleFavorite = (pensionId: string) => {
-    if (!user || !token) {
-      return;
-    }
-    const wasFav = favorites.includes(pensionId);
-    const next = wasFav ? favorites.filter((id) => id !== pensionId) : [...favorites, pensionId];
-    setFavorites(next);
-    try {
-      localStorage.setItem('tunido_favs', JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent('tunido_favs_updated', { detail: next }));
-    } catch {}
-    favoritesService.toggleFavorite(pensionId, wasFav).catch(() => {});
-  };
+  const toggleFavorite = useCallback(
+    (pensionId: string) => {
+      if (!user || !token) {
+        return;
+      }
+      const current = favoritesRef.current;
+      const wasFav = current.includes(pensionId);
+      const next = wasFav ? current.filter((id) => id !== pensionId) : [...current, pensionId];
+      favoritesRef.current = next;
+      setFavorites(next);
+      writeStoredFavoriteIds(next);
+      const previousCachedList = applyOptimisticFavoriteCache(pensionId, wasFav);
+
+      const revertFavorite = () => {
+        setFavorites((prev) => {
+          const reverted = wasFav
+            ? prev.includes(pensionId)
+              ? prev
+              : [...prev, pensionId]
+            : prev.filter((id) => id !== pensionId);
+          favoritesRef.current = reverted;
+          writeStoredFavoriteIds(reverted);
+          return reverted;
+        });
+        rollbackOptimisticFavoriteCache(pensionId, wasFav, previousCachedList);
+      };
+
+      void (async () => {
+        try {
+          const res = await runTrackedFavoriteMutation(pensionId, wasFav);
+          if (!isApiSuccess(res)) {
+            revertFavorite();
+            return;
+          }
+          if (!wasFav) {
+            await refreshFavoritesListCache({ force: true });
+          } else {
+            cacheStore.setValidating(FAVORITES_LIST_CACHE_KEY, false);
+          }
+        } catch {
+          revertFavorite();
+        }
+      })();
+    },
+    [user, token],
+  );
 
   const isFavorite = (pensionId: string) => Boolean(user && favorites.includes(pensionId));
 
